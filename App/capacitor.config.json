@@ -1,0 +1,11 @@
+{
+	"appId": "com.pips.backgammon",
+	"appName": "Pips",
+	"webDir": "dist",
+	"packageClassList": [
+		"AppPlugin",
+		"CAPBrowserPlugin",
+		"CAPCameraPlugin",
+		"PushNotificationsPlugin"
+	]
+}
