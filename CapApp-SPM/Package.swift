@@ -11,7 +11,10 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/ionic-team/capacitor-swift-pm.git", exact: "7.6.10"),
-        .package(url: "https://github.com/ionic-team/capacitor-plugins.git", branch: "main")
+        .package(path: "../CapacitorPlugins/app"),
+        .package(path: "../CapacitorPlugins/browser"),
+        .package(path: "../CapacitorPlugins/camera"),
+        .package(path: "../CapacitorPlugins/push-notifications")
     ],
     targets: [
         .target(
@@ -19,10 +22,10 @@ let package = Package(
             dependencies: [
                 .product(name: "Capacitor", package: "capacitor-swift-pm"),
                 .product(name: "Cordova", package: "capacitor-swift-pm"),
-                .product(name: "CapacitorApp", package: "capacitor-plugins"),
-                .product(name: "CapacitorBrowser", package: "capacitor-plugins"),
-                .product(name: "CapacitorCamera", package: "capacitor-plugins"),
-                .product(name: "CapacitorPushNotifications", package: "capacitor-plugins")
+                .product(name: "CapacitorApp", package: "app"),
+                .product(name: "CapacitorBrowser", package: "browser"),
+                .product(name: "CapacitorCamera", package: "camera"),
+                .product(name: "CapacitorPushNotifications", package: "push-notifications")
             ]
         )
     ]
