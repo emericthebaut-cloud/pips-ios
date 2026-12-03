@@ -2,25 +2,10 @@
 	"appId": "com.pips.backgammon",
 	"appName": "Pips",
 	"webDir": "dist",
-	"server": {
-		"androidScheme": "https"
-	},
-	"plugins": {
-		"Geolocation": {
-			"locationAlwaysUsagePermission": "Pips utilise votre position pour trouver des joueurs près de vous.",
-			"locationWhenInUsePermission": "Pips utilise votre position pour trouver des joueurs près de vous."
-		},
-		"Camera": {
-			"permissions": [
-				"camera",
-				"photos"
-			]
-		}
-	},
 	"packageClassList": [
+		"AppPlugin",
+		"CAPBrowserPlugin",
 		"CAPCameraPlugin",
-		"GeolocationPlugin",
-		"PushNotificationsPlugin",
-		"AppleSignInPlugin"
+		"PushNotificationsPlugin"
 	]
 }
