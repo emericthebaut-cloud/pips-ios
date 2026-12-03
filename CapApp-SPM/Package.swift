@@ -1,7 +1,6 @@
 // swift-tools-version: 5.9
 import PackageDescription
 
-// DO NOT MODIFY THIS FILE - managed by Capacitor CLI commands
 let package = Package(
     name: "CapApp-SPM",
     platforms: [.iOS(.v15)],
@@ -12,10 +11,10 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/ionic-team/capacitor-swift-pm.git", exact: "8.5.3"),
-        .package(name: "CapacitorCamera", path: "../../../node_modules/@capacitor/camera"),
-        .package(name: "CapacitorGeolocation", path: "../../../node_modules/@capacitor/geolocation"),
-        .package(name: "CapacitorPushNotifications", path: "../../../node_modules/@capacitor/push-notifications"),
-        .package(name: "CapawesomeCapacitorAppleSignIn", path: "../../../node_modules/@capawesome/capacitor-apple-sign-in")
+        .package(url: "https://github.com/ionic-team/capacitor-camera.git", from: "7.0.0"),
+        .package(url: "https://github.com/ionic-team/capacitor-geolocation.git", from: "7.0.0"),
+        .package(url: "https://github.com/ionic-team/capacitor-push-notifications.git", from: "7.0.0"),
+        .package(url: "https://github.com/capawesome-team/capacitor-apple-sign-in.git", from: "7.0.0")
     ],
     targets: [
         .target(
@@ -23,10 +22,10 @@ let package = Package(
             dependencies: [
                 .product(name: "Capacitor", package: "capacitor-swift-pm"),
                 .product(name: "Cordova", package: "capacitor-swift-pm"),
-                .product(name: "CapacitorCamera", package: "CapacitorCamera"),
-                .product(name: "CapacitorGeolocation", package: "CapacitorGeolocation"),
-                .product(name: "CapacitorPushNotifications", package: "CapacitorPushNotifications"),
-                .product(name: "CapawesomeCapacitorAppleSignIn", package: "CapawesomeCapacitorAppleSignIn")
+                .product(name: "CapacitorCamera", package: "capacitor-camera"),
+                .product(name: "CapacitorGeolocation", package: "capacitor-geolocation"),
+                .product(name: "CapacitorPushNotifications", package: "capacitor-push-notifications"),
+                .product(name: "CapawesomeCapacitorAppleSignIn", package: "capacitor-apple-sign-in")
             ]
         )
     ]
