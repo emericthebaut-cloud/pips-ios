@@ -22,6 +22,10 @@ workflows:
       - name: Apply provisioning profile to Xcode project
         script: |
           xcode-project use-profiles
+      - name: Resolve Swift packages and check schemes
+        script: |
+          xcodebuild -project "$XCODE_PROJECT" -list
+          xcodebuild -resolvePackageDependencies -project "$XCODE_PROJECT" -scheme "$XCODE_SCHEME"
       - name: Increment build number
         script: |
           agvtool new-version -all $PROJECT_BUILD_NUMBER
