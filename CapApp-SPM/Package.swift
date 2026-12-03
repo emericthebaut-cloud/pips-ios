@@ -13,7 +13,7 @@ let package = Package(
         .package(url: "https://github.com/ionic-team/capacitor-swift-pm.git", exact: "8.5.3"),
         .package(url: "https://github.com/ionic-team/capacitor-camera.git", from: "7.0.0"),
         .package(url: "https://github.com/ionic-team/capacitor-geolocation.git", from: "7.0.0"),
-        .package(url: "https://github.com/ionic-team/capacitor-plugins.git", "8.0.0"..<"9.0.0")
+        .package(url: "https://github.com/ionic-team/capacitor-plugins.git", branch: "main")
     ],
     targets: [
         .target(
