@@ -12,6 +12,12 @@ workflows:
         XCODE_SCHEME: "App"
       xcode: latest
     scripts:
+      - name: Build web bundle and sync into App/public
+        script: |
+          npm ci
+          npm run build
+          find App/public -mindepth 1 -maxdepth 1 ! -name '.DS_Store' -exec rm -rf {} +
+          cp -R dist/. App/public/
       - name: Set up keychain and code signing profiles
         script: |
           keychain initialize
