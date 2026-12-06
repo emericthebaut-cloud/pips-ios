@@ -12,6 +12,11 @@
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>fr</string>
+		<string>en</string>
+	</array>
 	<key>CFBundleName</key>
 	<string>$(PRODUCT_NAME)</string>
 	<key>CFBundlePackageType</key>
@@ -36,11 +41,11 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string></string>
+	<string>Pips utilise l'appareil photo pour prendre votre photo de profil ou votre avatar.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Pips utilise votre position pour trouver des joueurs et parties de backgammon à proximité.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string></string>
+	<string>Pips accède à votre photothèque pour choisir votre photo de profil ou votre avatar.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>
@@ -66,10 +71,5 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
-	<key>CFBundleLocalizations</key>
-	<array>
-		<string>fr</string>
-		<string>en</string>
-	</array>
 </dict>
 </plist>
