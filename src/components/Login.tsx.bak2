@@ -1,0 +1,431 @@
+import { useState, useEffect } from 'react';
+import { Dices, Mail, Lock, ArrowRight, Loader2, AlertCircle, Eye, EyeOff } from 'lucide-react';
+
+function GoogleIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1Z" fill="#4285F4"/>
+      <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23Z" fill="#34A853"/>
+      <path d="M5.84 14.1a6.6 6.6 0 0 1 0-4.2V7.06H2.18a11 11 0 0 0 0 9.88l3.66-2.84Z" fill="#FBBC05"/>
+      <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1A11 11 0 0 0 2.18 7.06l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38Z" fill="#EA4335"/>
+    </svg>
+  );
+}
+
+function AppleIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+      <path d="M17.05 20.28c-.98 1.42-1.99 2.82-3.59 2.85-1.57.03-2.07-.93-3.87-.93-1.79 0-2.35.9-3.83.96-1.53.06-2.7-1.48-3.69-2.89-2.02-2.88-3.56-8.15-1.49-11.72 1.03-1.78 2.88-2.9 4.88-2.93 1.51-.03 2.94.99 3.87.99.93 0 2.67-1.22 4.5-1.04.77.03 2.92.31 4.31 2.34-3.84 2.08-3.77 7.07-3.84 7.97-.07.9-.37 3.08-1.25 4.37zM12.03 5.33c.85-1.03 2.02-1.73 3.16-1.83.14 1.14-.33 2.29-1.07 3.11-.73.82-1.92 1.46-3.09 1.37-.17-1.09.39-2.24 1-2.65z"/>
+    </svg>
+  );
+}
+import { supabase } from '@/lib/supabase';
+import { useTranslation } from 'react-i18next';
+import { Capacitor } from '@capacitor/core';
+
+function getRedirectUrl(): string {
+  if (Capacitor.isNativePlatform()) {
+    return 'com.pips.backgammon://login-callback';
+  }
+  return window.location.origin;
+}
+
+interface LoginProps {
+  onAuthSuccess: () => void;
+  onOpenTerms: () => void;
+  onOpenPrivacyPolicy: () => void;
+}
+
+export function Login({ onAuthSuccess, onOpenTerms, onOpenPrivacyPolicy }: LoginProps) {
+  const { t } = useTranslation();
+  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [appleLoading, setAppleLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+    useEffect(() => {
+        const handleVisibilityChange = () => {
+          if (document.visibilityState === 'visible') {
+            setTimeout(() => {
+              setGoogleLoading(false);
+              setAppleLoading(false);
+            }, 3000);
+          }
+        };
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+      }, []);
+
+  const waitForOAuthSession = (authUrl: string): Promise<void> => {
+    return new Promise((resolve, reject) => {
+      const popup = window.open(
+        authUrl,
+        'oauth-auth',
+        'width=500,height=600,left=' + (window.screenX + (window.outerWidth - 500) / 2) + ',top=' + (window.screenY + (window.outerHeight - 600) / 2),
+      );
+      if (!popup) {
+        reject(new Error('Popup bloque - autorisez les popups pour vous connecter'));
+        return;
+      }
+
+      let done = false;
+
+      const checkSession = async () => {
+        if (done) return;
+        const { data } = await supabase!.auth.getSession();
+        if (data.session) {
+          done = true;
+          clearInterval(poll);
+          clearTimeout(timeout);
+          window.removeEventListener('storage', onStorage);
+          try { popup.close(); } catch { /* ignore */ }
+          resolve();
+        }
+      };
+
+      // Poll: when popup closes, check session a few times (localStorage may need a moment)
+      const poll = setInterval(() => {
+        if (done) return;
+        if (popup.closed) {
+          clearInterval(poll);
+          if (!done) {
+            done = true;
+            clearTimeout(timeout);
+            window.removeEventListener('storage', onStorage);
+            checkSession().then(() => {
+              if (!supabase) return;
+              // If session not found yet, try a few more times
+              let attempts = 0;
+            const retry = setInterval(async () => {
+              if (attempts++ > 10) { clearInterval(retry); reject(new Error('La connexion a echoue - reessayez')); return; }
+                const { data } = await supabase.auth.getSession();
+                if (data.session) { clearInterval(retry); resolve(); }
+              }, 300);
+            });
+          }
+        }
+      }, 500);
+
+      // Also listen for storage events (popup writes session to shared localStorage)
+      const onStorage = (e: StorageEvent) => {
+        if (done) return;
+        if (e.key && e.key.includes('sb-') && e.newValue) {
+          checkSession();
+        }
+      };
+      window.addEventListener('storage', onStorage);
+
+      // Timeout: 2 minutes
+      const timeout = setTimeout(() => {
+        if (!done) {
+          done = true;
+          clearInterval(poll);
+          window.removeEventListener('storage', onStorage);
+          try { popup.close(); } catch { /* ignore */ }
+          reject(new Error('La connexion a expire - reessayez'));
+        }
+      }, 120000);
+    });
+  };
+
+  const isMobileBrowser = !Capacitor.isNativePlatform() &&
+    (navigator.maxTouchPoints > 0 || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent));
+
+    const handleGoogleSignIn = async () => {
+        if (!supabase) {
+          setError(t('login.errorDb'));
+          return;
+        }
+        setGoogleLoading(true);
+        setError(null);
+        try {
+          if (Capacitor.isNativePlatform()) {
+            const { data, error: oauthError } = await supabase.auth.signInWithOAuth({
+              provider: 'google',
+              options: {
+                redirectTo: 'com.pips.backgammon://login-callback',
+                skipBrowserRedirect: true,
+                queryParams: {
+                  prompt: 'select_account',
+                },
+              },
+            });
+            if (oauthError) throw oauthError;
+            if (!data?.url) throw new Error('Aucune URL OAuth Google recue (verifier provider Google dans Supabase)');
+            await Browser.open({ url: data.url });
+            setGoogleLoading(false);
+          } else if (isMobileBrowser) {
+            const { error: oauthError } = await supabase.auth.signInWithOAuth({
+              provider: 'google',
+              options: {
+                redirectTo: getRedirectUrl(),
+                queryParams: {
+                  prompt: 'select_account',
+                },
+              },
+            });
+            if (oauthError) throw oauthError;
+          } else {
+            const { data: oauthData, error: oauthError } = await supabase.auth.signInWithOAuth({
+              provider: 'google',
+              options: {
+                redirectTo: getRedirectUrl(),
+                skipBrowserRedirect: true,
+                queryParams: {
+                  prompt: 'select_account',
+                },
+              },
+            });
+            if (oauthError) throw oauthError;
+            if (!oauthData?.url) throw new Error('Aucune URL OAuth recue');
+
+            await waitForOAuthSession(oauthData.url);
+            setGoogleLoading(false);
+            onAuthSuccess();
+          }
+        } catch (err) {
+          setGoogleLoading(false);
+          const msg = err instanceof Error ? err.message : t('login.errorGeneric');
+          setError(msg);
+        }
+      };
+
+      const handleAppleSignIn = async () => {
+        if (!supabase) {
+          setError(t('login.errorDb'));
+          return;
+        }
+        setAppleLoading(true);
+        setError(null);
+        try {
+          const { data, error: oauthError } = await supabase.auth.signInWithOAuth({
+            provider: 'apple',
+            options: {
+              redirectTo: Capacitor.isNativePlatform()
+                ? 'com.pips.backgammon://login-callback'
+                : getRedirectUrl(),
+              skipBrowserRedirect: true,
+            },
+          });
+          if (oauthError) throw oauthError;
+
+          if (!data?.url) throw new Error('Aucune URL OAuth Apple recue (verifier provider Apple dans Supabase)');
+          await Browser.open({ url: data.url });
+          setAppleLoading(false);
+        } catch (err) {
+          setAppleLoading(false);
+          const msg = err instanceof Error ? err.message : t('login.errorGeneric');
+          setError(msg);
+        }
+      };
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim() || !password.trim()) return;
+    if (!supabase) {
+      setError(t('login.errorDb'));
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      if (mode === 'signup') {
+        if (password.trim().length < 6) {
+          throw new Error(t('login.errorPasswordLength'));
+        }
+        const { error: signUpError } = await supabase.auth.signUp({
+          email: email.trim(),
+          password: password.trim(),
+        });
+        if (signUpError) throw signUpError;
+      } else {
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password: password.trim(),
+        });
+        if (signInError) throw signInError;
+      }
+      onAuthSuccess();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : t('login.errorGeneric');
+      if (msg.includes('Invalid login credentials')) {
+        setError(t('login.errorInvalidCredentials'));
+      } else if (msg.includes('already registered') || msg.includes('already been registered')) {
+        setError(t('login.errorAlreadyRegistered'));
+      } else {
+        setError(msg);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#3a86ad] flex flex-col relative overflow-hidden">
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-white/5 blur-2xl" />
+        <div className="absolute bottom-0 -left-20 w-80 h-80 rounded-full bg-white/5 blur-2xl" />
+      </div>
+
+      <div className="flex-1 flex flex-col justify-center px-6 relative z-10">
+        <div className="flex flex-col items-center text-center mb-10">
+          <h1 className="font-display text-5xl font-900 tracking-tight text-white drop-shadow-[0_2px_8px_rgba(44,74,99,0.25)]">
+            {t('common.appName')}
+          </h1>
+          <p className="text-white/80 text-base mt-2 drop-shadow-[0_1px_4px_rgba(44,74,99,0.2)]">
+            {t('login.tagline')}
+          </p>
+        </div>
+
+        <div className="bg-transparent p-2">
+          <div className="flex gap-2 p-1 rounded-2xl bg-white/15 mb-6">
+            <button
+              onClick={() => { setMode('signin'); setError(null); }}
+              className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition-all ${
+                mode === 'signin'
+                  ? 'bg-white text-[#3a86ad] card-shadow'
+                  : 'text-surface-400'
+              }`}
+            >
+              {t('login.signin')}
+            </button>
+            <button
+              onClick={() => { setMode('signup'); setError(null); }}
+              className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition-all ${
+                mode === 'signup'
+                  ? 'bg-white text-[#3a86ad] card-shadow'
+                  : 'text-surface-400'
+              }`}
+            >
+              {t('login.signup')}
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="text-sm text-white/90 mb-2 font-medium block">{t('login.email')}</label>
+              <div className="relative">
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/75" size={20} />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder={t('login.emailPlaceholder')}
+                  autoComplete="email"
+                  className="w-full pl-11 pr-4 py-3.5 rounded-2xl login-transparent-input bg-transparent border border-white/35 text-white placeholder-white/60 focus:border-white focus:outline-none transition-colors"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="text-sm text-white/90 mb-2 font-medium block">{t('login.password')}</label>
+              <div className="relative">
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/75" size={20} />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={mode === 'signup' ? t('login.passwordPlaceholderSignup') : t('login.passwordPlaceholderSignin')}
+                  autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                  className="w-full pl-11 pr-12 py-3.5 rounded-2xl login-transparent-input bg-transparent border border-white/35 text-white placeholder-white/60 focus:border-white focus:outline-none transition-colors"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((s) => !s)}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/75 active:scale-90 transition-transform"
+                >
+                  {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                </button>
+              </div>
+            </div>
+
+            {error && (
+              <div className="flex items-start gap-2 px-4 py-3 rounded-2xl bg-accent-coral/10 border border-accent-coral/30 animate-slide-up">
+                <AlertCircle className="text-accent-coral shrink-0 mt-0.5" size={18} />
+                <p className="text-sm text-accent-coral leading-relaxed">{error}</p>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading || !email.trim() || !password.trim()}
+              className="w-full py-4 rounded-2xl bg-[#3a86ad] text-white font-bold text-lg active:scale-95 transition-transform flex items-center justify-center gap-2 disabled:opacity-50 disabled:active:scale-100 card-shadow"
+            >
+              {loading ? (
+                <Loader2 className="animate-spin" size={22} />
+              ) : (
+                <>
+                  {mode === 'signin' ? t('login.signin') : t('login.createAccount')}
+                  <ArrowRight size={20} />
+                </>
+              )}
+            </button>
+          </form>
+
+          <div className="relative my-5">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-surface-200" />
+            </div>
+            <div className="relative flex justify-center">
+              <span className="px-3 bg-[#3a86ad] text-xs text-white/80 font-medium">
+                {t('login.orContinueWith')}
+              </span>
+            </div>
+          </div>
+
+          <button
+            onClick={handleAppleSignIn}
+            disabled={appleLoading}
+            className="w-full py-3.5 rounded-2xl bg-black text-white font-semibold active:scale-95 transition-transform flex items-center justify-center gap-3 disabled:opacity-50 card-shadow"
+          >
+            {appleLoading ? (
+              <Loader2 className="animate-spin" size={20} />
+            ) : (
+              <AppleIcon size={20} />
+            )}
+            {t('login.apple')}
+          </button>
+
+          <button
+            onClick={handleGoogleSignIn}
+            disabled={googleLoading}
+            className="w-full py-3.5 rounded-2xl bg-white border border-surface-300 text-surface-900 font-semibold active:scale-95 transition-transform flex items-center justify-center gap-3 disabled:opacity-50 card-shadow"
+          >
+            {googleLoading ? (
+              <Loader2 className="animate-spin" size={20} />
+            ) : (
+              <GoogleIcon size={20} />
+            )}
+            {t('login.google')}
+          </button>
+
+          <p className="text-center text-xs text-white/80 mt-4">
+            {mode === 'signin' ? t('login.noAccount') : t('login.alreadyRegistered')}
+            <button
+              onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setError(null); }}
+              className="text-white font-bold underline"
+            >
+              {mode === 'signin' ? t('login.signup') : t('login.signin')}
+            </button>
+          </p>
+
+          <p className="text-center text-xs text-white/75 leading-relaxed mt-5 px-2">
+            {t('login.legalPrefix')}{' '}
+            <button onClick={onOpenTerms} className="text-white font-semibold underline">
+              {t('login.legalTerms')}
+            </button>{' '}
+            {t('login.legalAnd')}{' '}
+            <button onClick={onOpenPrivacyPolicy} className="text-white font-semibold underline">
+              {t('login.legalPrivacy')}
+            </button>
+            {t('login.legalSuffix')}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

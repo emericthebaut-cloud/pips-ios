@@ -1,0 +1,1 @@
+ALTER PUBLICATION supabase_realtime ADD TABLE flash_alerts, flash_responses, matches, messages, profiles;

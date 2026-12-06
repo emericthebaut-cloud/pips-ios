@@ -1,0 +1,11 @@
+[functions.delete-account]
+verify_jwt = true
+
+[functions.send-push-notification]
+verify_jwt = false
+
+[functions.moderate-image]
+verify_jwt = true
+
+[functions.moderate-text]
+verify_jwt = true

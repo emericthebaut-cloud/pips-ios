@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/icon-192.svg" />
+    <link rel="apple-touch-icon" href="/icon-192.svg" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#070310" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Pips</title>
+    <meta property="og:title" content="Pips" />
+    <meta property="og:description" content="Trouvez des joueurs de backgammon près de chez vous pour des rencontres en vrai" />
+    <meta property="og:image" content="https://bolt.new/static/og_default.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://bolt.new/static/og_default.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Pacifico&display=swap" rel="stylesheet">
+  <script type="module" crossorigin src="/assets/index-C8OblY6x.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-DhhJDnOe.css">
+</head>
+  <body style="background:#070310;color:#fff;margin:0;">
+    <div id="root"><pre id="html-boot" style="padding:16px;font-size:12px;color:#38bdf8;white-space:pre-wrap;">HTML body rendered. Waiting for module...</pre></div>
+    <script>
+      (function () {
+        var g = typeof globalThis !== 'undefined' ? globalThis : window;
+        try {
+          var existing = g.Capacitor;
+          if (existing && typeof existing === 'object') {
+            Object.defineProperty(g, 'Capacitor', {
+              value: existing,
+              writable: true,
+              configurable: true,
+              enumerable: true,
+            });
+          }
+        } catch (e) {}
+
+        window.addEventListener(
+          'error',
+          function (event) {
+            var msg = event && event.message ? String(event.message) : '';
+            if (msg.toLowerCase().indexOf('readonly') !== -1 || msg.toLowerCase().indexOf('read only') !== -1) {
+              event.preventDefault();
+              event.stopImmediatePropagation();
+              return;
+            }
+            var el = document.getElementById('html-boot') || document.getElementById('root');
+            if (el) {
+              el.innerHTML = '<span style="color:#f87171;">Window error: ' + msg + ' (' + (event.filename || '') + ':' + (event.lineno || '') + ')</span>';
+            }
+          },
+          true
+        );
+      })();
+    </script>
+  </body>
+</html>

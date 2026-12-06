@@ -1,0 +1,21 @@
+{
+  "projectId": "71761988",
+  "functions": {
+    "delete-account": {
+      "hasChanged": false,
+      "hash": "379f0a0e30c3f1dd32f09d11b6e781651221526be0d624d89d4dffdc7cd76f60"
+    },
+    "moderate-image": {
+      "hasChanged": false,
+      "hash": "c601dfe44072a26855f1e4977049b2ae8ef5eb33f19e4813a92011078a37fc39"
+    },
+    "moderate-text": {
+      "hasChanged": false,
+      "hash": "d60441a84f5ed179157f7b1b5864d18056f6785e0869f1bc8ffe2d7eb4c6f29d"
+    },
+    "send-push-notification": {
+      "hasChanged": false,
+      "hash": "87ddeeee9d3fab10da0da2863a75ad8facd444760ee66dfa2fead4951e87e7d8"
+    }
+  }
+}

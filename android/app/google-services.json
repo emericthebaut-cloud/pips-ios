@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "81940589261",
+    "project_id": "pips-dfda0",
+    "storage_bucket": "pips-dfda0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:81940589261:android:60b8d55a6259a8ad4d9784",
+        "android_client_info": {
+          "package_name": "com.pips.backgammon"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDj3MfCczn_y8X9xXCjz-kUfPYkR19YGFM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
