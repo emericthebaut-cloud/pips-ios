@@ -1,7 +1,7 @@
 {
 	"appId": "com.pips.backgammon",
 	"appName": "Pips",
-	"webDir": "dist",
+	"webDir": "public",
 	"packageClassList": [
 		"AppPlugin",
 		"CAPBrowserPlugin",
