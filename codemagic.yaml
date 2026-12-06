@@ -1,0 +1,45 @@
+workflows:
+  ios-testflight:
+    name: Pips iOS TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      groups:
+        - testflight
+      vars:
+        BUNDLE_ID: "com.pips.backgammon"
+        XCODE_PROJECT: "App.xcodeproj"
+        XCODE_SCHEME: "App"
+      xcode: latest
+    scripts:
+      - name: Set up keychain and code signing profiles
+        script: |
+          keychain initialize
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          echo "$CM_PROVISIONING_PROFILE" | base64 --decode > ~/Library/MobileDevice/Provisioning\ Profiles/Pips_App_Store.mobileprovision
+          echo "$CM_CERTIFICATE" | base64 --decode > /tmp/certificate.p12
+          keychain add-certificates --certificate /tmp/certificate.p12 --certificate-password "$CM_CERTIFICATE_PASSWORD"
+      - name: Apply provisioning profile to Xcode project
+        script: |
+          xcode-project use-profiles
+      - name: Resolve Swift packages and check schemes
+        script: |
+          xcodebuild -project "$XCODE_PROJECT" -list
+          xcodebuild -resolvePackageDependencies -project "$XCODE_PROJECT" -scheme "$XCODE_SCHEME"
+      - name: Increment build number
+        script: |
+          agvtool new-version -all $PROJECT_BUILD_NUMBER
+      - name: Build ipa for App Store distribution
+        script: |
+          xcode-project build-ipa \
+            --project "$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        api_key: $APP_STORE_CONNECT_PRIVATE_KEY
+        key_id: $APP_STORE_CONNECT_KEY_IDENTIFIER
+        issuer_id: $APP_STORE_CONNECT_ISSUER_ID
+        submit_to_testflight: true
