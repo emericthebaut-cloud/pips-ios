@@ -12,11 +12,6 @@ workflows:
         XCODE_SCHEME: "App"
       xcode: latest
     scripts:
-      - name: Install dependencies, build web app, and sync Capacitor iOS
-        script: |
-          npm ci
-          npm run build
-          npx cap sync ios
       - name: Set up keychain and code signing profiles
         script: |
           keychain initialize
