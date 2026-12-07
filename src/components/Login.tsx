@@ -163,7 +163,7 @@ export function Login({ onAuthSuccess, onOpenTerms, onOpenPrivacyPolicy }: Login
             });
             if (oauthError) throw oauthError;
             if (!data?.url) throw new Error('Aucune URL OAuth Google recue (verifier provider Google dans Supabase)');
-            await Browser.open({ url: data.url });
+            try { try { await Browser.open({ url: data.url }); } catch (bErr) { throw new Error("Browser.open fail: " + String(bErr) + " | URL=" + JSON.stringify(data.url)); } } catch (bErr) { throw new Error("Browser.open fail: " + String(bErr) + " | URL=" + JSON.stringify(data.url)); }
             setGoogleLoading(false);
           } else if (isMobileBrowser) {
             const { error: oauthError } = await supabase.auth.signInWithOAuth({
