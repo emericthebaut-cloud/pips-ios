@@ -10,27 +10,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
         if window == nil {
             let win = UIWindow(windowScene: windowScene)
-            let storyboard = UIStoryboard(name: "Main", bundle: nil)
-            let rootVC = storyboard.instantiateInitialViewController()
-            win.rootViewController = rootVC
+            win.rootViewController = PipsViewController()
             window = win
             win.makeKeyAndVisible()
-            registerOAuthPlugin(on: rootVC)
-        } else {
-            registerOAuthPlugin(on: window?.rootViewController)
-        }
-    }
-
-    func sceneDidBecomeActive(_ scene: UIScene) {
-        registerOAuthPlugin(on: window?.rootViewController)
-    }
-
-    private func registerOAuthPlugin(on rootVC: UIViewController?) {
-        let bridgeVC = (rootVC as? CAPBridgeViewController)
-            ?? ((rootVC as? UINavigationController)?.topViewController as? CAPBridgeViewController)
-        guard let capVC = bridgeVC else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-            capVC.bridge?.registerPluginType(PipsOAuthPlugin.self)
         }
     }
 

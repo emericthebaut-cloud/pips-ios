@@ -59,3 +59,9 @@ public class PipsOAuthPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticationPr
             .first { $0.isKeyWindow } ?? UIWindow()
     }
 }
+
+class PipsViewController: CAPBridgeViewController {
+    override open func capacitorDidLoad() {
+        bridge?.registerPluginInstance(PipsOAuthPlugin())
+    }
+}
