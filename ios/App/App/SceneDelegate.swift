@@ -15,14 +15,23 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             win.rootViewController = rootVC
             window = win
             win.makeKeyAndVisible()
-            OAuthBridge.shared.attach(to: rootVC)
+            registerOAuthPlugin(on: rootVC)
         } else {
-            OAuthBridge.shared.attach(to: window?.rootViewController)
+            registerOAuthPlugin(on: window?.rootViewController)
         }
     }
 
     func sceneDidBecomeActive(_ scene: UIScene) {
-        OAuthBridge.shared.attach(to: window?.rootViewController)
+        registerOAuthPlugin(on: window?.rootViewController)
+    }
+
+    private func registerOAuthPlugin(on rootVC: UIViewController?) {
+        let bridgeVC = (rootVC as? CAPBridgeViewController)
+            ?? ((rootVC as? UINavigationController)?.topViewController as? CAPBridgeViewController)
+        guard let capVC = bridgeVC else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            capVC.bridge?.registerPluginType(PipsOAuthPlugin.self)
+        }
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {

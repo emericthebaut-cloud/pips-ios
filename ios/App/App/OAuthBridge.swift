@@ -1,48 +1,41 @@
 import Foundation
 import UIKit
-import WebKit
 import AuthenticationServices
 import Capacitor
 
-final class OAuthBridge: NSObject, WKScriptMessageHandler, ASWebAuthenticationPresentationContextProviding {
-    static let shared = OAuthBridge()
+@objc(PipsOAuthPlugin)
+public class PipsOAuthPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticationPresentationContextProviding {
+    public let identifier = "PipsOAuthPlugin"
+    public let jsName = "PipsOAuth"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "startAuth", returnType: CAPPluginReturnPromise)
+    ]
+
     private var authSession: ASWebAuthenticationSession?
-    private weak var webView: WKWebView?
 
-    func attach(to rootViewController: UIViewController?) {
-        guard let bridgeVC = rootViewController as? CAPBridgeViewController,
-              let wv = bridgeVC.webView else { return }
-        if self.webView === wv { return }
-        self.webView = wv
-        wv.configuration.userContentController.removeScriptMessageHandler(forName: "pipsOAuth")
-        wv.configuration.userContentController.add(self, name: "pipsOAuth")
-    }
-
-    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard message.name == "pipsOAuth",
-              let body = message.body as? [String: Any],
-              let urlString = body["url"] as? String,
-              let url = URL(string: urlString) else { return }
-
-        let callbackScheme = (body["callbackScheme"] as? String) ?? "com.pips.backgammon"
+    @objc func startAuth(_ call: CAPPluginCall) {
+        guard let urlString = call.getString("url"),
+              let url = URL(string: urlString) else {
+            call.reject("URL OAuth invalide")
+            return
+        }
+        let callbackScheme = call.getString("callbackScheme") ?? "com.pips.backgammon"
 
         DispatchQueue.main.async {
             self.authSession?.cancel()
             let session = ASWebAuthenticationSession(url: url, callbackURLScheme: callbackScheme) { [weak self] callbackURL, error in
                 DispatchQueue.main.async {
                     if let callbackURL = callbackURL {
-                        let escaped = callbackURL.absoluteString
-                            .replacingOccurrences(of: "\\", with: "\\\\")
-                            .replacingOccurrences(of: "'", with: "\\'")
-                        self?.webView?.evaluateJavaScript("window.dispatchEvent(new CustomEvent('pips-oauth-callback', { detail: '\(escaped)' }));", completionHandler: nil)
+                        call.resolve(["url": callbackURL.absoluteString])
                     } else if let error = error {
                         let nsErr = error as NSError
-                        // ASWebAuthenticationSessionError.canceledLogin == 1
-                        let isCanceled = (nsErr.domain == ASWebAuthenticationSessionErrorDomain && nsErr.code == 1)
-                        let msg = isCanceled ? "" : error.localizedDescription
-                            .replacingOccurrences(of: "\\", with: "\\\\")
-                            .replacingOccurrences(of: "'", with: "\\'")
-                        self?.webView?.evaluateJavaScript("window.dispatchEvent(new CustomEvent('pips-oauth-error', { detail: '\(msg)' }));", completionHandler: nil)
+                        if nsErr.domain == ASWebAuthenticationSessionErrorDomain && nsErr.code == 1 {
+                            call.resolve(["canceled": true])
+                        } else {
+                            call.reject(error.localizedDescription)
+                        }
+                    } else {
+                        call.reject("Erreur inconnue ASWebAuthenticationSession")
                     }
                     self?.authSession = nil
                 }
@@ -50,12 +43,14 @@ final class OAuthBridge: NSObject, WKScriptMessageHandler, ASWebAuthenticationPr
             session.presentationContextProvider = self
             session.prefersEphemeralWebBrowserSession = false
             self.authSession = session
-            session.start()
+            if !session.start() {
+                call.reject("Impossible de demarrer ASWebAuthenticationSession")
+            }
         }
     }
 
-    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
-        if let win = webView?.window {
+    public func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        if let win = self.bridge?.viewController?.view.window {
             return win
         }
         return UIApplication.shared.connectedScenes
