@@ -15,6 +15,12 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             window = win
             win.makeKeyAndVisible()
         }
+
+        if let urlContext = connectionOptions.urlContexts.first {
+            DispatchQueue.main.async {
+                _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: urlContext.url, options: [:])
+            }
+        }
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {

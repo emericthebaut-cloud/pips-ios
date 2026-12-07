@@ -29,6 +29,7 @@ function AppleIcon({ size = 20 }: { size?: number }) {
 import { supabase } from '@/lib/supabase';
 import { useTranslation } from 'react-i18next';
 import { Capacitor } from '@capacitor/core';
+import { Browser } from '@capacitor/browser';
 
 function getRedirectUrl(): string {
   if (Capacitor.isNativePlatform()) {

@@ -196,11 +196,12 @@ function App() {
                 await (window as any).Capacitor?.Plugins?.Browser?.close();
               } catch (e) {}
 
-              const { error } = await supabase.auth.exchangeCodeForSession(code);
+              const { data, error } = await supabase.auth.exchangeCodeForSession(code);
               if (error) {
-                console.error('Erreur :', error.message);
-              } else {
-                window.location.reload();
+                console.error('Erreur PKCE :', error.message);
+                setAuthError('Erreur de connexion : ' + error.message);
+              } else if (data?.session) {
+                setSession(data.session);
               }
               return;
             }
@@ -215,8 +216,8 @@ function App() {
               const refresh_token = hashParams.get('refresh_token');
 
               if (access_token && refresh_token) {
-                await supabase.auth.setSession({ access_token, refresh_token });
-                window.location.reload();
+                const { data } = await supabase.auth.setSession({ access_token, refresh_token });
+                if (data?.session) setSession(data.session);
               }
             }
           } catch (err) {
