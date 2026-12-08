@@ -176,7 +176,7 @@ export function Login({ onAuthSuccess, onOpenTerms, onOpenPrivacyPolicy }: Login
         const ready = Boolean((window as any)?.__PIPS_NATIVE_OAUTH_READY__);
         const hasBridge = Boolean(handlers?.bridge);
         const pluginKeys = capPlugins ? Object.keys(capPlugins).join(",") : "none";
-        reject(new Error("Bridge natif pipsOAuth introuvable (v=cap-plugin-1, ready=" + ready + ", capBridge=" + hasBridge + ", capPlugins=[" + pluginKeys + "])"));
+        reject(new Error("Bridge natif pipsOAuth introuvable (v=cap-plugin-2, ready=" + ready + ", capBridge=" + hasBridge + ", capPlugins=[" + pluginKeys + "])"));
         return;
       }
 

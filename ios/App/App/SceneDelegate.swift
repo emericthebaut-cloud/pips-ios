@@ -72,6 +72,7 @@ private final class PipsOAuthHandler: NSObject, WKScriptMessageHandler, ASWebAut
 
         let controller = webView.configuration.userContentController
         if !registeredControllers.contains(controller) {
+            controller.removeScriptMessageHandler(forName: "pipsOAuth")
             controller.add(self, name: "pipsOAuth")
             registeredControllers.add(controller)
 
@@ -160,8 +161,11 @@ func PipsInstallOAuthBridgeEverywhere(window: UIWindow?) {
     for win in allWindows {
         var stack: [UIViewController] = [win.rootViewController].compactMap { $0 }
         while let vc = stack.popLast() {
-            if let capVC = vc as? CAPBridgeViewController, let wv = capVC.bridge?.webView ?? capVC.webView {
-                PipsOAuthHandler.shared.attach(to: wv, anchorVC: capVC)
+            if let capVC = vc as? CAPBridgeViewController {
+                capVC.bridge?.registerPluginInstance(PipsOAuthPlugin())
+                if let wv = capVC.bridge?.webView ?? capVC.webView {
+                    PipsOAuthHandler.shared.attach(to: wv, anchorVC: capVC)
+                }
             }
             for wv in findAllWebViews(in: vc.view) {
                 PipsOAuthHandler.shared.attach(to: wv, anchorVC: vc)
@@ -179,20 +183,26 @@ func PipsInstallOAuthBridgeEverywhere(window: UIWindow?) {
 
 @objc(PipsViewController)
 class PipsViewController: CAPBridgeViewController {
+    private var pollTimer: Timer?
+
     override open func capacitorDidLoad() {
         super.capacitorDidLoad()
         self.bridge?.registerPluginInstance(PipsOAuthPlugin())
         installNow()
+        startPolling()
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        self.bridge?.registerPluginInstance(PipsOAuthPlugin())
         installNow()
+        startPolling()
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         installNow()
+        startPolling()
     }
 
     override func viewDidLayoutSubviews() {
@@ -203,14 +213,31 @@ class PipsViewController: CAPBridgeViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         installNow()
-        for delay in [0.25, 0.75, 1.5] {
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
-                self?.installNow()
+        startPolling()
+    }
+
+    deinit {
+        pollTimer?.invalidate()
+    }
+
+    private func startPolling() {
+        pollTimer?.invalidate()
+        var ticks = 0
+        pollTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] timer in
+            guard let self = self else {
+                timer.invalidate()
+                return
+            }
+            ticks += 1
+            self.installNow()
+            if ticks >= 40 {
+                timer.invalidate()
             }
         }
     }
 
     private func installNow() {
+        self.bridge?.registerPluginInstance(PipsOAuthPlugin())
         if let wv = self.bridge?.webView ?? self.webView {
             PipsOAuthHandler.shared.attach(to: wv, anchorVC: self)
         }
@@ -232,7 +259,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             win.makeKeyAndVisible()
         }
 
-        for delay in [0.05, 0.3, 0.8] {
+        for delay in [0.05, 0.3, 0.8, 1.5] {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
                 PipsInstallOAuthBridgeEverywhere(window: self?.window)
             }
