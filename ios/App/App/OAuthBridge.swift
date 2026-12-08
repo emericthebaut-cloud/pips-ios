@@ -8,25 +8,26 @@ import Capacitor
 class PipsViewController: CAPBridgeViewController, WKScriptMessageHandler, ASWebAuthenticationPresentationContextProviding {
     private var authSession: ASWebAuthenticationSession?
     private var attachedWebView: WKWebView?
+    private var didReloadForBridge = false
+
+    override func loadView() {
+        super.loadView()
+        configureOAuthBridgeIfPossible(allowReload: false)
+    }
 
     override open func capacitorDidLoad() {
         super.capacitorDidLoad()
-        configureOAuthBridgeIfPossible()
+        configureOAuthBridgeIfPossible(allowReload: false)
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        configureOAuthBridgeIfPossible()
+        configureOAuthBridgeIfPossible(allowReload: false)
     }
 
-    override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
-        configureOAuthBridgeIfPossible()
-    }
-
-    override func viewDidLayoutSubviews() {
-        super.viewDidLayoutSubviews()
-        configureOAuthBridgeIfPossible()
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        configureOAuthBridgeIfPossible(allowReload: true)
     }
 
     private func findWebView(in root: UIView?) -> WKWebView? {
@@ -38,7 +39,7 @@ class PipsViewController: CAPBridgeViewController, WKScriptMessageHandler, ASWeb
         return nil
     }
 
-    private func configureOAuthBridgeIfPossible() {
+    private func configureOAuthBridgeIfPossible(allowReload: Bool) {
         let targetWebView = self.bridge?.webView ?? self.webView ?? findWebView(in: self.view)
         guard let webView = targetWebView else { return }
 
@@ -56,7 +57,16 @@ class PipsViewController: CAPBridgeViewController, WKScriptMessageHandler, ASWeb
             attachedWebView = webView
         }
 
-        webView.evaluateJavaScript("window.__PIPS_NATIVE_OAUTH_READY__ = true;", completionHandler: nil)
+        webView.evaluateJavaScript("Boolean(window.__PIPS_NATIVE_OAUTH_READY__)") { [weak self, weak webView] result, _ in
+            let isReady = (result as? Bool) == true
+            if !isReady {
+                webView?.evaluateJavaScript("window.__PIPS_NATIVE_OAUTH_READY__ = true;", completionHandler: nil)
+                if allowReload, let strongSelf = self, !strongSelf.didReloadForBridge {
+                    strongSelf.didReloadForBridge = true
+                    webView?.reload()
+                }
+            }
+        }
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
