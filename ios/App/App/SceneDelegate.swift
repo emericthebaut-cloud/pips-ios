@@ -14,6 +14,16 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             window = win
             win.makeKeyAndVisible()
         }
+
+        for delay in [0.05, 0.3, 0.8] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                PipsInstallOAuthBridgeEverywhere(window: self?.window)
+            }
+        }
+    }
+
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        PipsInstallOAuthBridgeEverywhere(window: self.window)
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
