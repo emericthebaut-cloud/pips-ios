@@ -139,38 +139,51 @@ export function Login({ onAuthSuccess, onOpenTerms, onOpenPrivacyPolicy }: Login
     });
   };
 
-  const openNativeOAuthSession = (oauthUrl: string): Promise<void> => {
+  const openNativeOAuthSession = async (oauthUrl: string): Promise<void> => {
+    const handleCallbackPayload = async (result: { url?: string; canceled?: boolean; error?: string } | null | undefined) => {
+      if (result?.canceled) {
+        return;
+      }
+      if (result?.error) {
+        throw new Error(result.error);
+      }
+      if (supabase && result?.url) {
+        const parsed = new URL(result.url);
+        const authCode = parsed.searchParams.get("code");
+        if (authCode) {
+          const { error: exErr } = await supabase.auth.exchangeCodeForSession(authCode);
+          if (exErr) throw exErr;
+        }
+      }
+      onAuthSuccess();
+    };
+
+    const capPlugins = (window as any)?.Capacitor?.Plugins;
+    const pipsOAuthPlugin = capPlugins?.PipsOAuth;
+    if (pipsOAuthPlugin && typeof pipsOAuthPlugin.startAuth === "function") {
+      const result = await pipsOAuthPlugin.startAuth({
+        url: oauthUrl,
+        callbackScheme: "com.pips.backgammon",
+      });
+      await handleCallbackPayload(result);
+      return;
+    }
+
     return new Promise((resolve, reject) => {
       const handlers = (window as any)?.webkit?.messageHandlers;
       const handler = handlers?.pipsOAuth;
       if (!handler || typeof handler.postMessage !== "function") {
         const ready = Boolean((window as any)?.__PIPS_NATIVE_OAUTH_READY__);
         const hasBridge = Boolean(handlers?.bridge);
-        const keys = handlers ? Object.keys(handlers).join(",") : "none";
-        reject(new Error("Bridge natif pipsOAuth introuvable (ready=" + ready + ", capBridge=" + hasBridge + ", handlers=[" + keys + "])"));
+        const pluginKeys = capPlugins ? Object.keys(capPlugins).join(",") : "none";
+        reject(new Error("Bridge natif pipsOAuth introuvable (v=cap-plugin-1, ready=" + ready + ", capBridge=" + hasBridge + ", capPlugins=[" + pluginKeys + "])"));
         return;
       }
 
       (window as any).__pipsOAuthCallback = async (result: { url?: string; canceled?: boolean; error?: string }) => {
         delete (window as any).__pipsOAuthCallback;
-        if (result?.canceled) {
-          resolve();
-          return;
-        }
-        if (result?.error) {
-          reject(new Error(result.error));
-          return;
-        }
         try {
-          if (supabase && result?.url) {
-            const parsed = new URL(result.url);
-            const authCode = parsed.searchParams.get("code");
-            if (authCode) {
-              const { error: exErr } = await supabase.auth.exchangeCodeForSession(authCode);
-              if (exErr) throw exErr;
-            }
-          }
-          onAuthSuccess();
+          await handleCallbackPayload(result);
           resolve();
         } catch (err) {
           reject(err);
