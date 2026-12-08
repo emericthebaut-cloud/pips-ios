@@ -62,29 +62,37 @@ private final class PipsOAuthHandler: NSObject, WKScriptMessageHandler, ASWebAut
     private var authSession: ASWebAuthenticationSession?
     private weak var targetWebView: WKWebView?
     private weak var anchorViewController: UIViewController?
-    private let registeredControllers = NSHashTable<WKUserContentController>.weakObjects()
+    private var injectedControllers = NSHashTable<WKUserContentController>.weakObjects()
 
     func attach(to webView: WKWebView, anchorVC: UIViewController?) {
-        self.targetWebView = webView
-        if let anchorVC = anchorVC {
-            self.anchorViewController = anchorVC
-        }
+        let installClosure = {
+            self.targetWebView = webView
+            if let anchorVC = anchorVC {
+                self.anchorViewController = anchorVC
+            }
 
-        let controller = webView.configuration.userContentController
-        if !registeredControllers.contains(controller) {
+            let controller = webView.configuration.userContentController
             controller.removeScriptMessageHandler(forName: "pipsOAuth")
             controller.add(self, name: "pipsOAuth")
-            registeredControllers.add(controller)
 
-            let markerScript = WKUserScript(
-                source: "window.__PIPS_NATIVE_OAUTH_READY__ = true;",
-                injectionTime: .atDocumentStart,
-                forMainFrameOnly: false
-            )
-            controller.addUserScript(markerScript)
+            if !self.injectedControllers.contains(controller) {
+                self.injectedControllers.add(controller)
+                let markerScript = WKUserScript(
+                    source: "window.__PIPS_NATIVE_OAUTH_READY__ = true;",
+                    injectionTime: .atDocumentStart,
+                    forMainFrameOnly: false
+                )
+                controller.addUserScript(markerScript)
+            }
+
+            webView.evaluateJavaScript("window.__PIPS_NATIVE_OAUTH_READY__ = true;", completionHandler: nil)
         }
 
-        webView.evaluateJavaScript("window.__PIPS_NATIVE_OAUTH_READY__ = true;", completionHandler: nil)
+        if Thread.isMainThread {
+            installClosure()
+        } else {
+            DispatchQueue.main.async(execute: installClosure)
+        }
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -117,7 +125,7 @@ private final class PipsOAuthHandler: NSObject, WKScriptMessageHandler, ASWebAut
 
                     if let data = try? JSONSerialization.data(withJSONObject: payload),
                        let json = String(data: data, encoding: .utf8) {
-                        self?.targetWebView?.evaluateJavaScript("window.__pipsOAuthCallback && window.__pipsOAuthCallback(\(json));", completionHandler: nil)
+                        self?.targetWebView?.evaluateJavaScript("window.__pipsOAuthCallback && window.__pipsOAuthCallback((json));", completionHandler: nil)
                     }
                     self?.authSession = nil
                 }
@@ -153,31 +161,39 @@ private func findAllWebViews(in root: UIView?) -> [WKWebView] {
 }
 
 func PipsInstallOAuthBridgeEverywhere(window: UIWindow?) {
-    let scenesWindows = UIApplication.shared.connectedScenes
-        .compactMap { $0 as? UIWindowScene }
-        .flatMap { $0.windows }
-    let allWindows = Array(Set(([window].compactMap { $0 }) + scenesWindows))
+    let apply = {
+        let scenesWindows = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap { $0.windows }
+        let allWindows = Array(Set(([window].compactMap { $0 }) + scenesWindows))
 
-    for win in allWindows {
-        var stack: [UIViewController] = [win.rootViewController].compactMap { $0 }
-        while let vc = stack.popLast() {
-            if let capVC = vc as? CAPBridgeViewController {
-                capVC.bridge?.registerPluginInstance(PipsOAuthPlugin())
-                if let wv = capVC.bridge?.webView ?? capVC.webView {
-                    PipsOAuthHandler.shared.attach(to: wv, anchorVC: capVC)
+        for win in allWindows {
+            var stack: [UIViewController] = [win.rootViewController].compactMap { $0 }
+            while let vc = stack.popLast() {
+                if let capVC = vc as? CAPBridgeViewController {
+                    capVC.bridge?.registerPluginInstance(PipsOAuthPlugin())
+                    if let wv = capVC.bridge?.webView ?? capVC.webView {
+                        PipsOAuthHandler.shared.attach(to: wv, anchorVC: capVC)
+                    }
                 }
+                for wv in findAllWebViews(in: vc.view) {
+                    PipsOAuthHandler.shared.attach(to: wv, anchorVC: vc)
+                }
+                if let presented = vc.presentedViewController {
+                    stack.append(presented)
+                }
+                stack.append(contentsOf: vc.children)
             }
-            for wv in findAllWebViews(in: vc.view) {
-                PipsOAuthHandler.shared.attach(to: wv, anchorVC: vc)
+            for wv in findAllWebViews(in: win) {
+                PipsOAuthHandler.shared.attach(to: wv, anchorVC: win.rootViewController)
             }
-            if let presented = vc.presentedViewController {
-                stack.append(presented)
-            }
-            stack.append(contentsOf: vc.children)
         }
-        for wv in findAllWebViews(in: win) {
-            PipsOAuthHandler.shared.attach(to: wv, anchorVC: win.rootViewController)
-        }
+    }
+
+    if Thread.isMainThread {
+        apply()
+    } else {
+        DispatchQueue.main.async(execute: apply)
     }
 }
 
