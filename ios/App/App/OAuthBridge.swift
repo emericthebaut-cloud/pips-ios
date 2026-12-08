@@ -1,41 +1,49 @@
 import Foundation
 import UIKit
+import WebKit
 import AuthenticationServices
 import Capacitor
 
-@objc(PipsOAuthPlugin)
-public class PipsOAuthPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticationPresentationContextProviding {
-    public let identifier = "PipsOAuthPlugin"
-    public let jsName = "PipsOAuth"
-    public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "startAuth", returnType: CAPPluginReturnPromise)
-    ]
-
+class PipsViewController: CAPBridgeViewController, WKScriptMessageHandler, ASWebAuthenticationPresentationContextProviding {
     private var authSession: ASWebAuthenticationSession?
 
-    @objc func startAuth(_ call: CAPPluginCall) {
-        guard let urlString = call.getString("url"),
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        webView?.configuration.userContentController.removeScriptMessageHandler(forName: "pipsOAuth")
+        webView?.configuration.userContentController.add(self, name: "pipsOAuth")
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == "pipsOAuth",
+              let body = message.body as? [String: Any],
+              let urlString = body["url"] as? String,
               let url = URL(string: urlString) else {
-            call.reject("URL OAuth invalide")
             return
         }
-        let callbackScheme = call.getString("callbackScheme") ?? "com.pips.backgammon"
+
+        let callbackScheme = (body["callbackScheme"] as? String) ?? "com.pips.backgammon"
 
         DispatchQueue.main.async {
             self.authSession?.cancel()
             let session = ASWebAuthenticationSession(url: url, callbackURLScheme: callbackScheme) { [weak self] callbackURL, error in
                 DispatchQueue.main.async {
+                    var payload: [String: Any] = [:]
                     if let callbackURL = callbackURL {
-                        call.resolve(["url": callbackURL.absoluteString])
+                        payload["url"] = callbackURL.absoluteString
                     } else if let error = error {
                         let nsErr = error as NSError
                         if nsErr.domain == ASWebAuthenticationSessionErrorDomain && nsErr.code == 1 {
-                            call.resolve(["canceled": true])
+                            payload["canceled"] = true
                         } else {
-                            call.reject(error.localizedDescription)
+                            payload["error"] = error.localizedDescription
                         }
                     } else {
-                        call.reject("Erreur inconnue ASWebAuthenticationSession")
+                        payload["error"] = "Erreur inconnue ASWebAuthenticationSession"
+                    }
+
+                    if let data = try? JSONSerialization.data(withJSONObject: payload),
+                       let json = String(data: data, encoding: .utf8) {
+                        self?.webView?.evaluateJavaScript("window.__pipsOAuthCallback && window.__pipsOAuthCallback(\(json));", completionHandler: nil)
                     }
                     self?.authSession = nil
                 }
@@ -43,25 +51,14 @@ public class PipsOAuthPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticationPr
             session.presentationContextProvider = self
             session.prefersEphemeralWebBrowserSession = false
             self.authSession = session
-            if !session.start() {
-                call.reject("Impossible de demarrer ASWebAuthenticationSession")
-            }
+            _ = session.start()
         }
     }
 
-    public func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
-        if let win = self.bridge?.viewController?.view.window {
-            return win
-        }
-        return UIApplication.shared.connectedScenes
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        return view.window ?? UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
             .flatMap { $0.windows }
             .first { $0.isKeyWindow } ?? UIWindow()
-    }
-}
-
-class PipsViewController: CAPBridgeViewController {
-    override open func capacitorDidLoad() {
-        bridge?.registerPluginInstance(PipsOAuthPlugin())
     }
 }

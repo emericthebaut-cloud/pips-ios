@@ -28,7 +28,7 @@ function AppleIcon({ size = 20 }: { size?: number }) {
 }
 import { supabase } from '@/lib/supabase';
 import { useTranslation } from 'react-i18next';
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
 
 function getRedirectUrl(): string {
@@ -139,29 +139,45 @@ export function Login({ onAuthSuccess, onOpenTerms, onOpenPrivacyPolicy }: Login
     });
   };
 
-  interface PipsOAuthPluginInterface {
-    startAuth(options: { url: string; callbackScheme: string }): Promise<{ url?: string; canceled?: boolean }>;
-  }
-  const PipsOAuth = registerPlugin<PipsOAuthPluginInterface>("PipsOAuth");
-
-  const openNativeOAuthSession = async (oauthUrl: string): Promise<void> => {
-    const result = await PipsOAuth.startAuth({
-      url: oauthUrl,
-      callbackScheme: "com.pips.backgammon",
-    });
-    if (result?.canceled) {
-      return;
-    }
-    const callbackUrl = result?.url;
-    if (supabase && callbackUrl) {
-      const parsed = new URL(callbackUrl);
-      const authCode = parsed.searchParams.get("code");
-      if (authCode) {
-        const { error: exErr } = await supabase.auth.exchangeCodeForSession(authCode);
-        if (exErr) throw exErr;
+  const openNativeOAuthSession = (oauthUrl: string): Promise<void> => {
+    return new Promise((resolve, reject) => {
+      const handler = (window as any)?.webkit?.messageHandlers?.pipsOAuth;
+      if (!handler || typeof handler.postMessage !== "function") {
+        reject(new Error("Bridge natif pipsOAuth introuvable dans WKWebView"));
+        return;
       }
-    }
-    onAuthSuccess();
+
+      (window as any).__pipsOAuthCallback = async (result: { url?: string; canceled?: boolean; error?: string }) => {
+        delete (window as any).__pipsOAuthCallback;
+        if (result?.canceled) {
+          resolve();
+          return;
+        }
+        if (result?.error) {
+          reject(new Error(result.error));
+          return;
+        }
+        try {
+          if (supabase && result?.url) {
+            const parsed = new URL(result.url);
+            const authCode = parsed.searchParams.get("code");
+            if (authCode) {
+              const { error: exErr } = await supabase.auth.exchangeCodeForSession(authCode);
+              if (exErr) throw exErr;
+            }
+          }
+          onAuthSuccess();
+          resolve();
+        } catch (err) {
+          reject(err);
+        }
+      };
+
+      handler.postMessage({
+        url: oauthUrl,
+        callbackScheme: "com.pips.backgammon",
+      });
+    });
   };
 
   const isMobileBrowser = !Capacitor.isNativePlatform() &&
