@@ -1,5 +1,167 @@
 import UIKit
+import WebKit
+import AuthenticationServices
 import Capacitor
+
+private final class PipsOAuthHandler: NSObject, WKScriptMessageHandler, ASWebAuthenticationPresentationContextProviding {
+    static let shared = PipsOAuthHandler()
+    private var authSession: ASWebAuthenticationSession?
+    private weak var targetWebView: WKWebView?
+    private weak var anchorViewController: UIViewController?
+    private let registeredControllers = NSHashTable<WKUserContentController>.weakObjects()
+
+    func attach(to webView: WKWebView, anchorVC: UIViewController?) {
+        self.targetWebView = webView
+        if let anchorVC = anchorVC {
+            self.anchorViewController = anchorVC
+        }
+
+        let controller = webView.configuration.userContentController
+        if !registeredControllers.contains(controller) {
+            controller.add(self, name: "pipsOAuth")
+            registeredControllers.add(controller)
+
+            let markerScript = WKUserScript(
+                source: "window.__PIPS_NATIVE_OAUTH_READY__ = true;",
+                injectionTime: .atDocumentStart,
+                forMainFrameOnly: false
+            )
+            controller.addUserScript(markerScript)
+        }
+
+        webView.evaluateJavaScript("window.__PIPS_NATIVE_OAUTH_READY__ = true;", completionHandler: nil)
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == "pipsOAuth",
+              let body = message.body as? [String: Any],
+              let urlString = body["url"] as? String,
+              let url = URL(string: urlString) else {
+            return
+        }
+
+        let callbackScheme = (body["callbackScheme"] as? String) ?? "com.pips.backgammon"
+
+        DispatchQueue.main.async {
+            self.authSession?.cancel()
+            let session = ASWebAuthenticationSession(url: url, callbackURLScheme: callbackScheme) { [weak self] callbackURL, error in
+                DispatchQueue.main.async {
+                    var payload: [String: Any] = [:]
+                    if let callbackURL = callbackURL {
+                        payload["url"] = callbackURL.absoluteString
+                    } else if let error = error {
+                        let nsErr = error as NSError
+                        if nsErr.domain == ASWebAuthenticationSessionErrorDomain && nsErr.code == 1 {
+                            payload["canceled"] = true
+                        } else {
+                            payload["error"] = error.localizedDescription
+                        }
+                    } else {
+                        payload["error"] = "Erreur inconnue ASWebAuthenticationSession"
+                    }
+
+                    if let data = try? JSONSerialization.data(withJSONObject: payload),
+                       let json = String(data: data, encoding: .utf8) {
+                        self?.targetWebView?.evaluateJavaScript("window.__pipsOAuthCallback && window.__pipsOAuthCallback(\(json));", completionHandler: nil)
+                    }
+                    self?.authSession = nil
+                }
+            }
+            session.presentationContextProvider = self
+            session.prefersEphemeralWebBrowserSession = false
+            self.authSession = session
+            _ = session.start()
+        }
+    }
+
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        if let win = anchorViewController?.view.window {
+            return win
+        }
+        return UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap { $0.windows }
+            .first { $0.isKeyWindow } ?? UIWindow()
+    }
+}
+
+private func findAllWebViews(in root: UIView?) -> [WKWebView] {
+    guard let root = root else { return [] }
+    var result: [WKWebView] = []
+    if let wv = root as? WKWebView {
+        result.append(wv)
+    }
+    for sub in root.subviews {
+        result.append(contentsOf: findAllWebViews(in: sub))
+    }
+    return result
+}
+
+func PipsInstallOAuthBridgeEverywhere(window: UIWindow?) {
+    let scenesWindows = UIApplication.shared.connectedScenes
+        .compactMap { $0 as? UIWindowScene }
+        .flatMap { $0.windows }
+    let allWindows = Array(Set(([window].compactMap { $0 }) + scenesWindows))
+
+    for win in allWindows {
+        var stack: [UIViewController] = [win.rootViewController].compactMap { $0 }
+        while let vc = stack.popLast() {
+            if let capVC = vc as? CAPBridgeViewController, let wv = capVC.bridge?.webView ?? capVC.webView {
+                PipsOAuthHandler.shared.attach(to: wv, anchorVC: capVC)
+            }
+            for wv in findAllWebViews(in: vc.view) {
+                PipsOAuthHandler.shared.attach(to: wv, anchorVC: vc)
+            }
+            if let presented = vc.presentedViewController {
+                stack.append(presented)
+            }
+            stack.append(contentsOf: vc.children)
+        }
+        for wv in findAllWebViews(in: win) {
+            PipsOAuthHandler.shared.attach(to: wv, anchorVC: win.rootViewController)
+        }
+    }
+}
+
+@objc(PipsViewController)
+class PipsViewController: CAPBridgeViewController {
+    override open func capacitorDidLoad() {
+        super.capacitorDidLoad()
+        installNow()
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        installNow()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        installNow()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        installNow()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        installNow()
+        for delay in [0.25, 0.75, 1.5] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                self?.installNow()
+            }
+        }
+    }
+
+    private func installNow() {
+        if let wv = self.bridge?.webView ?? self.webView {
+            PipsOAuthHandler.shared.attach(to: wv, anchorVC: self)
+        }
+        PipsInstallOAuthBridgeEverywhere(window: self.view.window ?? UIApplication.shared.delegate?.window ?? nil)
+    }
+}
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
