@@ -7,30 +7,12 @@ import Capacitor
 @objc(PipsViewController)
 class PipsViewController: CAPBridgeViewController, WKScriptMessageHandler, ASWebAuthenticationPresentationContextProviding {
     private var authSession: ASWebAuthenticationSession?
-    private var handlerAttached = false
 
-    override open func capacitorDidLoad() {
-        super.capacitorDidLoad()
-        attachOAuthHandlerIfNeeded()
-    }
-
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        attachOAuthHandlerIfNeeded()
-    }
-
-    override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
-        attachOAuthHandlerIfNeeded()
-    }
-
-    private func attachOAuthHandlerIfNeeded() {
-        guard let controller = webView?.configuration.userContentController else { return }
-        if handlerAttached {
-            controller.removeScriptMessageHandler(forName: "pipsOAuth")
-        }
-        controller.add(self, name: "pipsOAuth")
-        handlerAttached = true
+    override open func webViewConfiguration(for instanceConfiguration: InstanceConfiguration) -> WKWebViewConfiguration {
+        let config = super.webViewConfiguration(for: instanceConfiguration)
+        config.userContentController.removeScriptMessageHandler(forName: "pipsOAuth")
+        config.userContentController.add(self, name: "pipsOAuth")
+        return config
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
