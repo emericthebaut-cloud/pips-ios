@@ -8,11 +8,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        if !(window?.rootViewController is PipsViewController) {
-            let win = window ?? UIWindow(frame: UIScreen.main.bounds)
-            win.rootViewController = PipsViewController()
-            win.makeKeyAndVisible()
-            self.window = win
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            PipsInstallOAuthBridgeEverywhere(window: self.window)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            PipsInstallOAuthBridgeEverywhere(window: self.window)
         }
         return true
     }
@@ -52,6 +52,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func applicationWillEnterForeground(_ application: UIApplication) {}
     func applicationDidBecomeActive(_ application: UIApplication) {
         UIApplication.shared.applicationIconBadgeNumber = 0
+        PipsInstallOAuthBridgeEverywhere(window: self.window)
     }
     func applicationWillTerminate(_ application: UIApplication) {}
 
