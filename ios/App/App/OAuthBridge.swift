@@ -7,18 +7,41 @@ import Capacitor
 @objc(PipsViewController)
 class PipsViewController: CAPBridgeViewController, WKScriptMessageHandler, ASWebAuthenticationPresentationContextProviding {
     private var authSession: ASWebAuthenticationSession?
+    private var isConfigured = false
 
-    override open func webViewConfiguration(for instanceConfiguration: InstanceConfiguration) -> WKWebViewConfiguration {
-        let config = super.webViewConfiguration(for: instanceConfiguration)
-        config.userContentController.removeScriptMessageHandler(forName: "pipsOAuth")
-        config.userContentController.add(self, name: "pipsOAuth")
-        let markerScript = WKUserScript(
-            source: "window.__PIPS_NATIVE_OAUTH_READY__ = true;",
-            injectionTime: .atDocumentStart,
-            forMainFrameOnly: false
-        )
-        config.userContentController.addUserScript(markerScript)
-        return config
+    override open func capacitorDidLoad() {
+        super.capacitorDidLoad()
+        configureOAuthBridgeIfPossible()
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        configureOAuthBridgeIfPossible()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        configureOAuthBridgeIfPossible()
+    }
+
+    private func configureOAuthBridgeIfPossible() {
+        guard let targetWebView = self.bridge?.webView ?? self.webView else { return }
+        let controller = targetWebView.configuration.userContentController
+
+        if !isConfigured {
+            controller.removeScriptMessageHandler(forName: "pipsOAuth")
+            controller.add(self, name: "pipsOAuth")
+
+            let markerScript = WKUserScript(
+                source: "window.__PIPS_NATIVE_OAUTH_READY__ = true;",
+                injectionTime: .atDocumentStart,
+                forMainFrameOnly: false
+            )
+            controller.addUserScript(markerScript)
+            isConfigured = true
+        }
+
+        targetWebView.evaluateJavaScript("window.__PIPS_NATIVE_OAUTH_READY__ = true;", completionHandler: nil)
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -51,7 +74,8 @@ class PipsViewController: CAPBridgeViewController, WKScriptMessageHandler, ASWeb
 
                     if let data = try? JSONSerialization.data(withJSONObject: payload),
                        let json = String(data: data, encoding: .utf8) {
-                        self?.webView?.evaluateJavaScript("window.__pipsOAuthCallback && window.__pipsOAuthCallback(\(json));", completionHandler: nil)
+                        let targetWebView = self?.bridge?.webView ?? self?.webView
+                        targetWebView?.evaluateJavaScript("window.__pipsOAuthCallback && window.__pipsOAuthCallback(\(json));", completionHandler: nil)
                     }
                     self?.authSession = nil
                 }
