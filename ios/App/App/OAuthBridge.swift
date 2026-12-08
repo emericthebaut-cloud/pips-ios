@@ -9,22 +9,27 @@ private final class PipsOAuthHandler: NSObject, WKScriptMessageHandler, ASWebAut
     private var authSession: ASWebAuthenticationSession?
     private weak var targetWebView: WKWebView?
     private weak var anchorViewController: UIViewController?
+    private let registeredControllers = NSHashTable<WKUserContentController>.weakObjects()
 
     func attach(to webView: WKWebView, anchorVC: UIViewController?) {
         self.targetWebView = webView
         if let anchorVC = anchorVC {
             self.anchorViewController = anchorVC
         }
-        let controller = webView.configuration.userContentController
-        controller.removeScriptMessageHandler(forName: "pipsOAuth")
-        controller.add(self, name: "pipsOAuth")
 
-        let markerScript = WKUserScript(
-            source: "window.__PIPS_NATIVE_OAUTH_READY__ = true;",
-            injectionTime: .atDocumentStart,
-            forMainFrameOnly: false
-        )
-        controller.addUserScript(markerScript)
+        let controller = webView.configuration.userContentController
+        if !registeredControllers.contains(controller) {
+            controller.add(self, name: "pipsOAuth")
+            registeredControllers.add(controller)
+
+            let markerScript = WKUserScript(
+                source: "window.__PIPS_NATIVE_OAUTH_READY__ = true;",
+                injectionTime: .atDocumentStart,
+                forMainFrameOnly: false
+            )
+            controller.addUserScript(markerScript)
+        }
+
         webView.evaluateJavaScript("window.__PIPS_NATIVE_OAUTH_READY__ = true;", completionHandler: nil)
     }
 
@@ -144,8 +149,10 @@ class PipsViewController: CAPBridgeViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         installNow()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-            self.installNow()
+        for delay in [0.25, 0.75, 1.5] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                self?.installNow()
+            }
         }
     }
 

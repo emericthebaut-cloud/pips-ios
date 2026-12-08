@@ -141,11 +141,13 @@ export function Login({ onAuthSuccess, onOpenTerms, onOpenPrivacyPolicy }: Login
 
   const openNativeOAuthSession = (oauthUrl: string): Promise<void> => {
     return new Promise((resolve, reject) => {
-      const handler = (window as any)?.webkit?.messageHandlers?.pipsOAuth;
+      const handlers = (window as any)?.webkit?.messageHandlers;
+      const handler = handlers?.pipsOAuth;
       if (!handler || typeof handler.postMessage !== "function") {
         const ready = Boolean((window as any)?.__PIPS_NATIVE_OAUTH_READY__);
-        const hasBridge = Boolean((window as any)?.webkit?.messageHandlers?.bridge);
-        reject(new Error("Bridge natif pipsOAuth introuvable (ready=" + ready + ", capBridge=" + hasBridge + ")"));
+        const hasBridge = Boolean(handlers?.bridge);
+        const keys = handlers ? Object.keys(handlers).join(",") : "none";
+        reject(new Error("Bridge natif pipsOAuth introuvable (ready=" + ready + ", capBridge=" + hasBridge + ", handlers=[" + keys + "])"));
         return;
       }
 
