@@ -143,8 +143,9 @@ export function Login({ onAuthSuccess, onOpenTerms, onOpenPrivacyPolicy }: Login
     return new Promise((resolve, reject) => {
       const handler = (window as any)?.webkit?.messageHandlers?.pipsOAuth;
       if (!handler || typeof handler.postMessage !== "function") {
-        const available = Object.keys((window as any)?.webkit?.messageHandlers || {}).join(",") || "none";
-        reject(new Error("Bridge natif pipsOAuth introuvable (handlers: " + available + ")"));
+        const ready = Boolean((window as any)?.__PIPS_NATIVE_OAUTH_READY__);
+        const hasBridge = Boolean((window as any)?.webkit?.messageHandlers?.bridge);
+        reject(new Error("Bridge natif pipsOAuth introuvable (ready=" + ready + ", capBridge=" + hasBridge + ")"));
         return;
       }
 

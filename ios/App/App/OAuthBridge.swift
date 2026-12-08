@@ -12,6 +12,12 @@ class PipsViewController: CAPBridgeViewController, WKScriptMessageHandler, ASWeb
         let config = super.webViewConfiguration(for: instanceConfiguration)
         config.userContentController.removeScriptMessageHandler(forName: "pipsOAuth")
         config.userContentController.add(self, name: "pipsOAuth")
+        let markerScript = WKUserScript(
+            source: "window.__PIPS_NATIVE_OAUTH_READY__ = true;",
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: false
+        )
+        config.userContentController.addUserScript(markerScript)
         return config
     }
 
