@@ -158,8 +158,26 @@ export function Login({ onAuthSuccess, onOpenTerms, onOpenPrivacyPolicy }: Login
       onAuthSuccess();
     };
 
-    const capPlugins = (window as any)?.Capacitor?.Plugins;
-    const pipsOAuthPlugin = capPlugins?.PipsOAuth;
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    let capPlugins = (window as any)?.Capacitor?.Plugins;
+    let pipsOAuthPlugin = capPlugins?.PipsOAuth;
+    let handlers = (window as any)?.webkit?.messageHandlers;
+    let handler = handlers?.pipsOAuth;
+
+    for (let i = 0; i < 20; i++) {
+      if (
+        (pipsOAuthPlugin && typeof pipsOAuthPlugin.startAuth === "function") ||
+        (handler && typeof handler.postMessage === "function")
+      ) {
+        break;
+      }
+      await wait(100);
+      capPlugins = (window as any)?.Capacitor?.Plugins;
+      pipsOAuthPlugin = capPlugins?.PipsOAuth;
+      handlers = (window as any)?.webkit?.messageHandlers;
+      handler = handlers?.pipsOAuth;
+    }
+
     if (pipsOAuthPlugin && typeof pipsOAuthPlugin.startAuth === "function") {
       const result = await pipsOAuthPlugin.startAuth({
         url: oauthUrl,
@@ -170,8 +188,6 @@ export function Login({ onAuthSuccess, onOpenTerms, onOpenPrivacyPolicy }: Login
     }
 
     return new Promise((resolve, reject) => {
-      const handlers = (window as any)?.webkit?.messageHandlers;
-      const handler = handlers?.pipsOAuth;
       if (!handler || typeof handler.postMessage !== "function") {
         const ready = Boolean((window as any)?.__PIPS_NATIVE_OAUTH_READY__);
         const hasBridge = Boolean(handlers?.bridge);
