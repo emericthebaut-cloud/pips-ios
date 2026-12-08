@@ -141,7 +141,15 @@ export function Login({ onAuthSuccess, onOpenTerms, onOpenPrivacyPolicy }: Login
 
   const openNativeOAuthSession = (oauthUrl: string): Promise<void> => {
     return new Promise((resolve, reject) => {
-      const handler = (window as any)?.webkit?.messageHandlers?.pipsOAuth;
+      const getHandler = () => (window as any)?.webkit?.messageHandlers?.pipsOAuth;
+      let handler = getHandler();
+      if (!handler || typeof handler.postMessage !== "function") {
+        const start = Date.now();
+        while (Date.now() - start < 500) {
+          handler = getHandler();
+          if (handler && typeof handler.postMessage === "function") break;
+        }
+      }
       if (!handler || typeof handler.postMessage !== "function") {
         reject(new Error("Bridge natif pipsOAuth introuvable dans WKWebView"));
         return;
