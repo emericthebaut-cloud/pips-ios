@@ -252,6 +252,9 @@ function App() {
     const pendingRequestsRef = useRef<PendingRequest[]>([]);
     pendingRequestsRef.current = pendingRequests;
     const [authError, setAuthError] = useState<string | null>(null);
+    const profileRef = useRef<UserProfile | null>(null);
+    profileRef.current = profile;
+    const loadedPlayersForUserRef = useRef<string | null>(null);
 
     useEffect(() => {
         const handleOnline = () => {
@@ -441,6 +444,7 @@ function App() {
             setPlayersLoading(false);
             return;
         }
+        loadedPlayersForUserRef.current = session.user.id;
         setPlayersLoading(true);
         try {
             const { data } = await supabase
@@ -448,21 +452,27 @@ function App() {
             .select('*')
             .neq('id', session.user.id);
             if (data) {
-                const allPlayers = data.map((p) => profileRowToPlayer(p as ProfileRow, profile ?? undefined));
+                const allPlayers = data.map((p) => profileRowToPlayer(p as ProfileRow, profileRef.current ?? undefined));
                 setPlayers(allPlayers);
             }
         } finally {
             setPlayersLoading(false);
         }
-    }, [session, profile]);
+    }, [session]);
     
     useEffect(() => {
+        if (!session?.user) {
+            loadedPlayersForUserRef.current = null;
+            return;
+        }
         if (profile) {
-            loadPlayers();
+            if (loadedPlayersForUserRef.current !== session.user.id) {
+                loadPlayers();
+            }
         } else if (profileLoaded) {
             setPlayersLoading(false);
         }
-    }, [profile, profileLoaded, loadPlayers]);
+    }, [session, profile, profileLoaded, loadPlayers]);
     
     // Load blocked user IDs
     useEffect(() => {
