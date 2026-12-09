@@ -252,6 +252,14 @@ function App() {
     const pendingRequestsRef = useRef<PendingRequest[]>([]);
     pendingRequestsRef.current = pendingRequests;
     const [authError, setAuthError] = useState<string | null>(null);
+
+    useEffect(() => {
+        const handleOnline = () => {
+            setAuthError(null);
+        };
+        window.addEventListener("online", handleOnline);
+        return () => window.removeEventListener("online", handleOnline);
+    }, []);
     const [initialConversationId, setInitialConversationId] = useState<string | null>(null);
     const [pendingOpenChatFlashAlertId, setPendingOpenChatFlashAlertId] = useState<string | null>(null);
     const [flashSuccess, setFlashSuccess] = useState(false);
