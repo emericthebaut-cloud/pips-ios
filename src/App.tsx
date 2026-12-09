@@ -2457,9 +2457,9 @@ function App() {
             <div className="h-[100dvh] flex flex-col bg-white max-w-md mx-auto relative overflow-hidden">
             {authError && (
                            <div
-                           className="absolute top-0 left-0 right-0 z-50 bg-accent-coral text-white text-sm px-4 py-3 text-center font-medium"
+                           className="absolute top-0 left-0 right-0 z-50 bg-[#1a2f42] text-white text-sm px-4 pb-3 text-center font-medium shadow-md"
                            onClick={() => setAuthError(null)}
-                           style={{ cursor: 'pointer' }}
+                           style={{ cursor: 'pointer', paddingTop: 'max(env(safe-area-inset-top), 48px)' }}
                            >
                            {authError}
                            </div>
