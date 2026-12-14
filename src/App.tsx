@@ -30,6 +30,7 @@ import { supabase } from '@/lib/supabase';
 import { compressPhoto } from '@/lib/compressPhoto';
 import { registerPushNotifications, unregisterPushNotifications, resetBadgeCount, type PushNotificationTapPayload } from '@/lib/pushNotifications';
 import { useTranslation } from 'react-i18next';
+import { applyUserLanguage } from '@/lib/i18n';
 
 type ProfileRow = {
   id: string;
@@ -340,9 +341,11 @@ function App() {
                     setConversations([]);
                     setPlayers([]);
                 } else {
+                    applyUserLanguage(sess.user.id);
                     resetBadgeCount(sess.user.id);
                     window.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') resetBadgeCount(sess.user.id); });
                     CapApp.addListener('appStateChange', ({ isActive }) => { if (isActive) resetBadgeCount(sess.user.id); });
+                                        console.log('[Push] onAuthStateChange user:', sess.user.id, sess.user.email);
                     registerPushNotifications(sess.user.id, (payload: PushNotificationTapPayload) => {
                         const { type, flashAlertId } = payload;
                         const isFlashNotification =
@@ -361,7 +364,7 @@ function App() {
                         } else {
                             setActiveTab('chats');
                         }
-                    });
+                    }, { forceEnable: true });
                 }
             })();
         });
@@ -1893,6 +1896,9 @@ function App() {
         }
         setProfile(p);
         setShowOnboarding(false);
+        setShowSettings(false);
+        setShowFilters(false);
+        setShowContacts(false);
         setActiveTab('discover');
         loadPlayers();
     };
@@ -2499,7 +2505,9 @@ function App() {
                                           savedIndex={discoverIndex}
                                           onIndexChange={setDiscoverIndex}
                                           isLoading={playersLoading}
-                                          />
+                                         onOpenFilters={() => setShowFilters(true)}
+                                         activeFilterCount={activeFilterCount}
+                                         />
                                           )}
             {activeTab === 'chats' && (
                                        <Chats
@@ -2550,8 +2558,6 @@ function App() {
                                          isAdmin={isAdmin}
                                          onOpenAdmin={() => setShowAdmin(true)}
                                          onOpenSettings={() => setShowSettings(true)}
-                                         onOpenFilters={() => setShowFilters(true)}
-                                         activeFilterCount={activeFilterCount}
                                          />
                                          )}
             </div>

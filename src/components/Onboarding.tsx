@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import type { UserProfile, SkillLevel, EquipmentStatus, StylePreference, Gender } from '@/types';
-import { Dices, ChevronRight, Camera, Check, ArrowRight, Loader2, LocateFixed, MapPin, Radar, UserRound, UserRoundCog, AlertCircle } from 'lucide-react';
+import { ChevronRight, Camera, Check, ArrowRight, Loader2, LocateFixed, MapPin, Radar, UserRound, UserRoundCog, AlertCircle } from 'lucide-react';
 import { LocationMap } from '@/components/LocationMap';
 import { PepperIcon } from '@/components/PepperIcon';
 import { CoffeeIcon } from '@/components/CoffeeIcon';
@@ -155,7 +155,7 @@ export function Onboarding({ onComplete, existingProfile }: OnboardingProps) {
             <div className="flex-1 flex flex-col items-center justify-center text-center animate-slide-up relative z-10">
               <button
                 onClick={() => setStep(1)}
-                className={`w-full max-w-xs py-4 rounded-2xl font-bold text-lg active:scale-95 transition-transform flex items-center justify-center gap-2 card-shadow ${isEditMode ? "bg-white text-[#2c4a63]" : "bg-[#EA9401] text-white"}`}
+                className="w-full max-w-xs py-4 rounded-2xl font-bold text-lg active:scale-95 transition-transform flex items-center justify-center gap-2 card-shadow bg-white text-[#2c4a63]"
                 style={{ transform: "translateY(290px)" }}
               >
                 {isEditMode ? t('onboarding.edit') : t('onboarding.start')}
@@ -494,9 +494,6 @@ export function Onboarding({ onComplete, existingProfile }: OnboardingProps) {
                 }`}
               >
                 <div className="flex items-center gap-4">
-                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${equipment === 'needs_board' ? 'bg-brand-400' : 'bg-surface-200'}`}>
-                    <Dices className={equipment === 'needs_board' ? 'text-white' : 'text-surface-400'} size={24} />
-                  </div>
                   <div className="flex-1">
                     <p className={`font-bold text-lg ${equipment === 'needs_board' ? 'text-brand-400' : 'text-surface-900'}`}>{t('equipment.needs_board')}</p>
                     <p className="text-sm text-surface-400">{t('equipment.needs_board_desc')}</p>
@@ -563,9 +560,6 @@ export function Onboarding({ onComplete, existingProfile }: OnboardingProps) {
                 }`}
               >
                 <div className="flex items-center gap-4">
-                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${style === 'both' ? 'bg-brand-600' : 'bg-surface-200'}`}>
-                    <Dices size={24} className={style === 'both' ? 'text-white' : 'text-surface-400'} />
-                  </div>
                   <div className="flex-1">
                     <p className={`font-bold text-lg ${style === 'both' ? 'text-brand-600' : 'text-surface-900'}`}>{t('style.both')}</p>
                     <p className="text-sm text-surface-400">{t('style.bothDesc')}</p>
@@ -605,7 +599,7 @@ export function Onboarding({ onComplete, existingProfile }: OnboardingProps) {
               </>
             ) : (
               <>
-                {isEditMode ? t('common.save') : t('onboarding.play')}
+                {t('common.save')}
               </>
             )}
           </button>

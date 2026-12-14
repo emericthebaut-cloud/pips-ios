@@ -304,54 +304,56 @@ export function FlashBroadcastModal({ sessionUserId, onClose, onBroadcastComplet
             <div className="grid grid-cols-3 gap-3">
               <button
                 onClick={() => setGameType('1v1')}
-                className={`py-4 rounded-2xl font-bold transition-all flex flex-col items-center gap-1 ${
+                className={`py-4 rounded-2xl font-bold transition-all flex flex-col items-center justify-between gap-2 ${
                   gameType === '1v1'
                     ? 'bg-[#EA9401] text-white card-shadow'
                     : 'bg-[#FFF5E4] text-[#EA9401] border border-[#EA9401]'
                 }`}
               >
-                <Swords size={22} />
-                <span className="text-xs">{t('flash.1v1')}</span>
+                <span className="h-[44px] flex items-center justify-center shrink-0">
+                  <Swords size={33} strokeWidth={1.5} />
+                </span>
+                <span className="text-xs leading-tight">{t('flash.1v1')}</span>
               </button>
               <button
                 onClick={() => setGameType('chouette')}
-                className={`py-4 rounded-2xl font-bold transition-all flex flex-col items-center gap-1 ${
+                className={`py-4 rounded-2xl font-bold transition-all flex flex-col items-center justify-between gap-2 ${
                   gameType === 'chouette'
                     ? 'bg-[#EA9401] text-white card-shadow'
                     : 'bg-[#FFF5E4] text-[#EA9401] border border-[#EA9401]'
                 }`}
               >
-                <svg
-                  width="28"
-                  height="28"
-                  viewBox="3.5 5 17 13.5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-label={t('flash.chouette')}
-                  className="shrink-0"
-                >
-                  <path d="M5.5 6.2L7 7.6a7.5 7.5 0 0 1 10 0l1.5-1.4C19.6 8 20 10.2 19.6 12.6c-.4 2.7-2.6 5-7.6 5s-7.2-2.3-7.6-5c-.4-2.4 0-4.6 1.1-6.4z" />
-                  <circle cx="9.2" cy="11.2" r="2.2" />
-                  <circle cx="14.8" cy="11.2" r="2.2" />
-                  <circle cx="9.2" cy="11.2" r="0.7" fill="currentColor" stroke="none" />
-                  <circle cx="14.8" cy="11.2" r="0.7" fill="currentColor" stroke="none" />
-                  <path d="M12 12.2l-1.2 2h2.4l-1.2-2z" />
-                </svg>
-                <span className="text-xs">{t('flash.chouette')}</span>
+                <span className="h-[44px] flex items-center justify-center shrink-0">
+                  <span
+                    role="img"
+                    aria-label={t('flash.chouette')}
+                    className="w-[42px] h-[42px] shrink-0 inline-block bg-current"
+                    style={{
+                      WebkitMaskImage: "url('/tete_de_chouette.png')",
+                      WebkitMaskRepeat: 'no-repeat',
+                      WebkitMaskPosition: 'center',
+                      WebkitMaskSize: 'contain',
+                      maskImage: "url('/tete_de_chouette.png')",
+                      maskRepeat: 'no-repeat',
+                      maskPosition: 'center',
+                      maskSize: 'contain',
+                    }}
+                  />
+                </span>
+                <span className="text-xs leading-tight">{t('flash.chouette')}</span>
               </button>
               <button
                 onClick={() => setGameType('tournoi')}
-                className={`py-4 rounded-2xl font-bold transition-all flex flex-col items-center gap-1 ${
+                className={`py-4 rounded-2xl font-bold transition-all flex flex-col items-center justify-between gap-2 ${
                   gameType === 'tournoi'
                     ? 'bg-[#EA9401] text-white card-shadow'
                     : 'bg-[#FFF5E4] text-[#EA9401] border border-[#EA9401]'
                 }`}
               >
-                <Trophy size={22} />
-                <span className="text-xs">{t('flash.tournoi')}</span>
+                <span className="h-[44px] flex items-center justify-center shrink-0">
+                  <Trophy size={33} strokeWidth={1.5} />
+                </span>
+                <span className="text-xs leading-tight">{t('flash.tournoi')}</span>
               </button>
             </div>
           </div>

@@ -125,7 +125,7 @@ private final class PipsOAuthHandler: NSObject, WKScriptMessageHandler, ASWebAut
 
                     if let data = try? JSONSerialization.data(withJSONObject: payload),
                        let json = String(data: data, encoding: .utf8) {
-                        self?.targetWebView?.evaluateJavaScript("window.__pipsOAuthCallback && window.__pipsOAuthCallback((json));", completionHandler: nil)
+                        self?.targetWebView?.evaluateJavaScript("window.__pipsOAuthCallback && window.__pipsOAuthCallback(\(json));", completionHandler: nil)
                     }
                     self?.authSession = nil
                 }

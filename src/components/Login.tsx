@@ -357,7 +357,7 @@ export function Login({ onAuthSuccess, onOpenTerms, onOpenPrivacyPolicy }: Login
       />
 
       <div className="flex-1 flex flex-col justify-center px-6 relative z-10">
-            <img src="/login-title-pips.png" alt="Pips" className="pointer-events-none select-none h-20 w-auto object-contain drop-shadow-[0_2px_8px_rgba(44,74,99,0.25)] mt-8" />
+            <img src="/login-title-pips.png" alt="Pips" className="pointer-events-none select-none h-20 w-auto object-contain drop-shadow-[0_2px_8px_rgba(44,74,99,0.25)] mt-[72px]" />
         <div className="flex flex-col items-center text-center mb-10">
           <h1 className="flex justify-center translate-y-[15px] translate-y-[30px] translate-y-[30px]">
             

@@ -79,8 +79,10 @@ export async function registerPushNotifications(
     }
 
     if (permStatus.receive !== 'granted') {
+      console.warn('[Push] permission not granted:', permStatus.receive);
       return { success: false, reason: 'denied' };
     }
+    console.log('[Push] calling PushNotifications.register() for user:', userId);
 
     await PushNotifications.removeAllListeners();
 
@@ -103,27 +105,18 @@ export async function registerPushNotifications(
         console.log('[Push] APNs token received:', token.value);
         try {
           const isSandbox = resolveIsSandbox();
-          const { error } = await supabase!
-            .from('device_tokens')
-            .upsert(
-              { user_id: userId, token: token.value, platform: 'ios', is_sandbox: isSandbox },
-              { onConflict: 'token' },
-            );
+          console.log('[Push] calling rpc register_device_token for user:', userId, 'sandbox:', isSandbox);
+
+          const { error } = await supabase!.rpc('register_device_token', {
+            p_token: token.value,
+            p_platform: 'ios',
+            p_is_sandbox: isSandbox,
+          });
 
           if (error) {
-            console.error('[Push] device_tokens upsert error:', error);
+            console.error('[Push] register_device_token rpc error:', JSON.stringify(error));
           } else {
-            // Supprime les anciens tokens obsolètes du même utilisateur sur iOS
-            const { error: cleanupError } = await supabase!
-              .from('device_tokens')
-              .delete()
-              .eq('user_id', userId)
-              .eq('platform', 'ios')
-              .neq('token', token.value);
-
-            if (cleanupError) {
-              console.warn('[Push] stale token cleanup warning:', cleanupError);
-            }
+            console.log('[Push] register_device_token rpc success for user:', userId);
           }
         } catch (err) {
           console.error('[Push] device_tokens exception:', err);

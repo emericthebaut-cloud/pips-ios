@@ -2,7 +2,7 @@ import { useRef, useState, useEffect } from 'react';
 import type { PointerEvent } from 'react';
 import type { Player } from '@/types';
 import { SkillBadge, EquipmentBadge, StyleBadge } from './Badges';
-import { Undo2, Sparkles, Flag } from 'lucide-react';
+import { Undo2, Sparkles, Flag, SlidersHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 interface DiscoverProps {
@@ -10,6 +10,8 @@ interface DiscoverProps {
   onPass: (player: Player) => void;
   onConnect: (player: Player) => void;
   onReportBlock?: (player: Player) => void;
+  onOpenFilters?: () => void;
+  activeFilterCount?: number;
   savedIndex?: number;
   onIndexChange?: (index: number) => void;
   isLoading?: boolean;
@@ -19,7 +21,7 @@ const SWIPE_THRESHOLD = 120;
 const FLICK_VELOCITY = 0.65;
 const MAX_ROTATION = 14;
 
-export function Discover({ players, onPass, onConnect, onReportBlock, savedIndex = 0, onIndexChange, isLoading = false }: DiscoverProps) {
+export function Discover({ players, onPass, onConnect, onReportBlock, onOpenFilters, activeFilterCount = 0, savedIndex = 0, onIndexChange, isLoading = false }: DiscoverProps) {
   const { t } = useTranslation();
   const [index, setIndex] = useState(savedIndex);
   const [lastAction, setLastAction] = useState<'pass' | 'connect' | null>(null);
@@ -141,7 +143,21 @@ export function Discover({ players, onPass, onConnect, onReportBlock, savedIndex
 
   if (!current) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center px-8 text-center bg-white">
+      <div className="relative flex-1 flex flex-col items-center justify-center px-8 text-center bg-white">
+        {onOpenFilters && (
+          <button
+            onClick={onOpenFilters}
+            className="absolute top-12 left-4 z-20 w-10 h-10 rounded-full bg-white/80 backdrop-blur-sm border border-surface-900 flex items-center justify-center text-surface-900 active:scale-90 transition-transform card-shadow"
+            aria-label={t('filters.title')}
+          >
+            <SlidersHorizontal className="text-surface-900 stroke-surface-900" size={18} />
+            {activeFilterCount > 0 && (
+              <span className="-top-1 -right-1 absolute min-w-[18px] h-[18px] px-1 rounded-full bg-brand-600 text-white text-[10px] font-bold flex items-center justify-center">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+        )}
         <div className="w-24 h-24 rounded-full bg-white flex items-center justify-center mb-6 card-shadow-lg">
           <img src="/bonhomme_detoure.png" alt="" className="w-16 h-16 object-contain" />
         </div>
@@ -194,6 +210,22 @@ export function Discover({ players, onPass, onConnect, onReportBlock, savedIndex
           aria-label={t('discover.reportBlock')}
         >
           <Flag className="text-surface-900 stroke-surface-900" size={18} />
+        </button>
+      )}
+
+      {/* Filter button — right next to Report/Block flag */}
+      {onOpenFilters && (
+        <button
+          onClick={onOpenFilters}
+          className="absolute top-12 left-28 z-20 w-10 h-10 rounded-full bg-white/80 backdrop-blur-sm border border-surface-900 flex items-center justify-center text-surface-900 active:scale-90 transition-transform card-shadow"
+          aria-label={t('filters.title')}
+        >
+          <SlidersHorizontal className="text-surface-900 stroke-surface-900" size={18} />
+          {activeFilterCount > 0 && (
+            <span className=" -top-1 -right-1 absolute min-w-[18px] h-[18px] px-1 rounded-full bg-brand-600 text-white text-[10px] font-bold flex items-center justify-center">
+              {activeFilterCount}
+            </span>
+          )}
         </button>
       )}
 

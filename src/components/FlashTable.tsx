@@ -716,10 +716,10 @@ export function FlashTable({ profile, sessionUserId, onOpenChat, onSelectRespond
         <button
           onClick={() => setShowBroadcast(true)}
           style={{ backgroundColor: "#EA9401" }}
-          className="w-full py-4 rounded-2xl text-white font-bold flex items-center justify-center gap-2 active:scale-95 transition-transform card-shadow"
+          className="relative w-full py-5 px-5 rounded-2xl text-white font-bold flex items-center justify-center active:scale-95 transition-transform card-shadow"
         >
-          <img src="/bonhomme_detoure.png" alt="" className="w-12 h-12 object-contain shrink-0" />
-          {t('flash.createGame')}
+          <img src="/bonhomme_detoure.png" alt="" className="absolute left-[11%] top-1/2 -translate-y-1/2 w-12 h-12 object-contain shrink-0 scale-150 origin-center pointer-events-none" />
+          <span>{t('flash.createGame')}</span>
         </button>
       </div>
 

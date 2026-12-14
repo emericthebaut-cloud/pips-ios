@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Globe, Heart, Radio, BellRing, MessageCircle
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabase';
 import { registerPushNotifications, isPushDisabledLocally } from '@/lib/pushNotifications';
+import { setUserLanguage } from '@/lib/i18n';
 
 interface SettingsProps {
   sessionUserId: string;
@@ -189,7 +190,7 @@ export function Settings({ sessionUserId, onBack, onOpenPrivacyPolicy, onOpenTer
                 <button
                   key={item.code}
                   type="button"
-                  onClick={() => i18n.changeLanguage(item.code)}
+                  onClick={() => setUserLanguage(sessionUserId, item.code)}
                   className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-sm font-semibold transition-all ${
                     active
                       ? 'bg-brand-600 text-white border-brand-600'
@@ -291,7 +292,7 @@ export function Settings({ sessionUserId, onBack, onOpenPrivacyPolicy, onOpenTer
               </button>
               <button
                 onClick={() => setShowDeleteConfirm(false)}
-                className="w-full py-3.5 rounded-2xl bg-surface-100 text-surface-700 font-semibold active:scale-95 transition-transform"
+                className="w-full py-3.5 rounded-2xl bg-surface-200 border border-surface-300 text-surface-900 font-bold active:scale-95 transition-transform"
               >
                 {t('profile.deleteAccountCancel')}
               </button>

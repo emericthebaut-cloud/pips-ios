@@ -14,11 +14,9 @@ interface ProfilePageProps {
   isAdmin: boolean;
   onOpenAdmin: () => void;
   onOpenSettings: () => void;
-  onOpenFilters: () => void;
-  activeFilterCount: number;
 }
 
-export function ProfilePage({ profile, onEditProfile, onPhotoChange, onOpenContacts, isAdmin, onOpenAdmin, onOpenSettings, onOpenFilters, activeFilterCount }: ProfilePageProps) {
+export function ProfilePage({ profile, onEditProfile, onPhotoChange, onOpenContacts, isAdmin, onOpenAdmin, onOpenSettings }: ProfilePageProps) {
   const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [photoChecking, setPhotoChecking] = useState(false);
@@ -118,21 +116,6 @@ export function ProfilePage({ profile, onEditProfile, onPhotoChange, onOpenConta
             <ChevronRight className="text-brand-400" size={20} />
           </button>
         )}
-
-        <button
-          onClick={onOpenFilters}
-          className="w-full flex items-center gap-3 p-4 rounded-2xl bg-white border border-surface-300 active:scale-98 transition-transform card-shadow"
-        >
-          <div className="w-10 h-10 rounded-xl bg-surface-100 flex items-center justify-center">
-            <SlidersHorizontal className="text-brand-600" size={20} />
-          </div>
-          <p className="flex-1 text-left font-semibold text-surface-900">{t('filters.title')}</p>
-          {activeFilterCount > 0 ? (
-            <span className="px-2 py-0.5 rounded-full bg-brand-600 text-white text-xs font-bold">{activeFilterCount}</span>
-          ) : (
-            <ChevronRight className="text-surface-400" size={20} />
-          )}
-        </button>
 
         <button
           onClick={onEditProfile}
