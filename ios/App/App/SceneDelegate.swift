@@ -182,7 +182,7 @@ func PipsInstallOAuthBridgeEverywhere(window: UIWindow?) {
                 stack.append(contentsOf: vc.children)
             }
             for wv in findAllWebViews(in: win) {
-                PipsOAuthHandler.shared.attach(to: wv, anchorVC: win.rootViewController)
+                PipsInstallOAuthBridgeEverywhere_attachWebView(wv, anchorVC: win.rootViewController)
             }
         }
     }
@@ -194,67 +194,31 @@ func PipsInstallOAuthBridgeEverywhere(window: UIWindow?) {
     }
 }
 
+private func PipsInstallOAuthBridgeEverywhere_attachWebView(_ wv: WKWebView, anchorVC: UIViewController?) {
+    PipsOAuthHandler.shared.attach(to: wv, anchorVC: anchorVC)
+}
+
 @objc(PipsViewController)
 class PipsViewController: CAPBridgeViewController {
-    private var pollTimer: Timer?
+    private var didInstallBridge = false
 
     override open func capacitorDidLoad() {
         super.capacitorDidLoad()
-        self.bridge?.registerPluginInstance(PipsOAuthPlugin())
-        installNow()
-        startPolling()
-    }
-
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        self.bridge?.registerPluginInstance(PipsOAuthPlugin())
-        installNow()
-        startPolling()
-    }
-
-    override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
-        installNow()
-        startPolling()
-    }
-
-    override func viewDidLayoutSubviews() {
-        super.viewDidLayoutSubviews()
-        installNow()
+        installBridgeOnce()
     }
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        installNow()
-        startPolling()
+        installBridgeOnce()
     }
 
-    deinit {
-        pollTimer?.invalidate()
-    }
-
-    private func startPolling() {
-        pollTimer?.invalidate()
-        var ticks = 0
-        pollTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] timer in
-            guard let self = self else {
-                timer.invalidate()
-                return
-            }
-            ticks += 1
-            self.installNow()
-            if ticks >= 40 {
-                timer.invalidate()
-            }
-        }
-    }
-
-    private func installNow() {
+    private func installBridgeOnce() {
+        guard !didInstallBridge else { return }
+        didInstallBridge = true
         self.bridge?.registerPluginInstance(PipsOAuthPlugin())
         if let wv = self.bridge?.webView ?? self.webView {
             PipsOAuthHandler.shared.attach(to: wv, anchorVC: self)
         }
-        PipsInstallOAuthBridgeEverywhere(window: self.view.window ?? UIApplication.shared.delegate?.window ?? nil)
     }
 }
 
@@ -270,12 +234,6 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             win.rootViewController = PipsViewController()
             window = win
             win.makeKeyAndVisible()
-        }
-
-        for delay in [0.05, 0.3, 0.8, 1.5] {
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
-                PipsInstallOAuthBridgeEverywhere(window: self?.window)
-            }
         }
     }
 

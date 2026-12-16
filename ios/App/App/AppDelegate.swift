@@ -8,12 +8,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-            PipsInstallOAuthBridgeEverywhere(window: self.window)
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-            PipsInstallOAuthBridgeEverywhere(window: self.window)
-        }
         return true
     }
 
