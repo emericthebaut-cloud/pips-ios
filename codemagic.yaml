@@ -8,16 +8,15 @@ workflows:
         - testflight
       vars:
         BUNDLE_ID: "com.pips.backgammon"
-        XCODE_PROJECT: "App.xcodeproj"
+        XCODE_PROJECT: "ios/App/App.xcodeproj"
         XCODE_SCHEME: "App"
       xcode: latest
     scripts:
-      - name: Build web bundle and sync into App/public
+      - name: Build web bundle and sync Capacitor iOS
         script: |
           npm ci
           npm run build
-          find App/public -mindepth 1 -maxdepth 1 ! -name '.DS_Store' -exec rm -rf {} +
-          cp -R dist/. App/public/
+          npx cap sync ios
       - name: Set up keychain and code signing profiles
         script: |
           keychain initialize
@@ -31,10 +30,10 @@ workflows:
           xcodebuild -resolvePackageDependencies -project "$XCODE_PROJECT" -scheme "$XCODE_SCHEME"
       - name: Apply provisioning profile to Xcode project
         script: |
-          xcode-project use-profiles
+          xcode-project use-profiles --project "$XCODE_PROJECT"
       - name: Increment build number
         script: |
-          agvtool new-version -all $PROJECT_BUILD_NUMBER
+          cd ios/App && agvtool new-version -all $PROJECT_BUILD_NUMBER
       - name: Build ipa for App Store distribution
         script: |
           xcode-project build-ipa \
