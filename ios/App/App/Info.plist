@@ -40,6 +40,8 @@
 	<string>62</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>LSApplicationCategoryType</key>
+	<string></string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
@@ -48,6 +50,13 @@
 	<string>Pips utilise votre position pour trouver des joueurs et parties de backgammon à proximité.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Pips accède à votre photothèque pour choisir votre photo de profil ou votre avatar.</string>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict/>
+	</dict>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>
