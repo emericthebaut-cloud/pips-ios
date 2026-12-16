@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { SignInWithApple, type SignInWithAppleResponse, type SignInWithAppleOptions } from '@capacitor-community/apple-sign-in';
 import { Dices, Mail, Lock, ArrowRight, Loader2, AlertCircle, Eye, EyeOff } from 'lucide-react';
 
 function GoogleIcon({ size = 20 }: { size?: number }) {
@@ -280,28 +281,62 @@ export function Login({ onAuthSuccess, onOpenTerms, onOpenPrivacyPolicy }: Login
         setAppleLoading(true);
         setError(null);
         try {
-          const { data, error: oauthError } = await supabase.auth.signInWithOAuth({
-            provider: 'apple',
-            options: {
-              redirectTo: Capacitor.isNativePlatform()
-                ? 'com.pips.backgammon://login-callback'
-                : getRedirectUrl(),
-              skipBrowserRedirect: true,
-            },
-          });
-          if (oauthError) throw oauthError;
+          if (Capacitor.getPlatform() === 'ios') {
+            const options: SignInWithAppleOptions = {
+              clientId: 'com.pips.backgammon',
+              redirectURI: 'com.pips.backgammon://login-callback',
+              scopes: 'email name',
+            };
+            const result = await SignInWithApple.authorize(options);
+            const resp: SignInWithAppleResponse['response'] = result.response;
+            if (!resp?.identityToken) {
+              throw new Error('Aucun identityToken Apple reçu');
+            }
+            const { error: idTokenError } = await supabase.auth.signInWithIdToken({
+              provider: 'apple',
+              token: resp.identityToken,
+            });
+            if (idTokenError) throw idTokenError;
 
-          if (!data?.url) throw new Error('Aucune URL OAuth Apple recue (verifier provider Apple dans Supabase)');
-          if (Capacitor.isNativePlatform()) {
-            await openNativeOAuthSession(data.url);
+            const givenName = resp.givenName?.trim();
+            const familyName = resp.familyName?.trim();
+            const fullName = [givenName, familyName].filter(Boolean).join(' ');
+            if (givenName || fullName) {
+              await supabase.auth.updateUser({
+                data: {
+                  ...(givenName ? { given_name: givenName } : {}),
+                  ...(familyName ? { family_name: familyName } : {}),
+                  ...(fullName ? { full_name: fullName, name: fullName } : {}),
+                },
+              });
+            }
+            setAppleLoading(false);
+            onAuthSuccess();
           } else {
-            await Browser.open({ url: data.url });
+            const { data, error: oauthError } = await supabase.auth.signInWithOAuth({
+              provider: 'apple',
+              options: {
+                redirectTo: Capacitor.isNativePlatform()
+                  ? 'com.pips.backgammon://login-callback'
+                  : getRedirectUrl(),
+                skipBrowserRedirect: true,
+              },
+            });
+            if (oauthError) throw oauthError;
+            if (!data?.url) throw new Error('Aucune URL OAuth Apple recue (verifier provider Apple dans Supabase)');
+            if (Capacitor.isNativePlatform()) {
+              await openNativeOAuthSession(data.url);
+            } else {
+              await Browser.open({ url: data.url });
+            }
+            setAppleLoading(false);
           }
-          setAppleLoading(false);
         } catch (err) {
           setAppleLoading(false);
           const msg = err instanceof Error ? err.message : t('login.errorGeneric');
-          setError(msg);
+          if (!msg.toLowerCase().includes('cancel') && !msg.includes('1001')) {
+            setError(msg);
+          }
         }
       };
   const handleSubmit = async (e: React.FormEvent) => {

@@ -1,4 +1,5 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import { supabase } from '@/lib/supabase';
 import type { UserProfile, SkillLevel, EquipmentStatus, StylePreference, Gender } from '@/types';
 import { ChevronRight, Camera, Check, ArrowRight, Loader2, LocateFixed, MapPin, Radar, UserRound, UserRoundCog, AlertCircle } from 'lucide-react';
 import { LocationMap } from '@/components/LocationMap';
@@ -20,6 +21,25 @@ export function Onboarding({ onComplete, existingProfile }: OnboardingProps) {
   const isEditMode = !!existingProfile;
   const [step, setStep] = useState(0);
   const [name, setName] = useState(existingProfile?.name ?? '');
+  const [hasProviderName, setHasProviderName] = useState(false);
+
+  useEffect(() => {
+    if (isEditMode || !supabase) return;
+    supabase.auth.getUser().then(({ data }) => {
+      const meta = data?.user?.user_metadata;
+      const rawProviderName = (
+        meta?.given_name ||
+        meta?.full_name ||
+        meta?.name ||
+        ''
+      ).trim();
+      const providerName = rawProviderName.split(/\s+/)[0] || '';
+      if (providerName && !name) {
+        setName(providerName);
+        setHasProviderName(true);
+      }
+    });
+  }, [isEditMode]);
   const [age, setAge] = useState(existingProfile?.age ?? '');
   const [photo, setPhoto] = useState(existingProfile?.photo ?? '');
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -84,7 +104,7 @@ export function Onboarding({ onComplete, existingProfile }: OnboardingProps) {
 
   const canProceed = () => {
     if (isEditMode) return true;
-    if (step === 1) return name.trim().length > 0 && age.trim().length > 0 && gender !== null;
+    if (step === 1) return name.trim().length > 0 && age.trim().length > 0;
     if (step === 2) return true;
     if (step === 3) return photo.length > 0;
     if (step === 4) return true;
@@ -208,13 +228,17 @@ export function Onboarding({ onComplete, existingProfile }: OnboardingProps) {
               </div>
             </div>
 
-            <label className="text-sm text-[#1e3a5f]/80 mb-2 font-medium">{t('onboarding.name')}</label>
-            <input
-              value={name}
-              onChange={(e) => { setName(e.target.value); setNameError(null); }}
-              placeholder={t('onboarding.namePlaceholder')}
-              className="w-full px-4 py-3.5 rounded-2xl bg-white border border-surface-300 text-surface-900 placeholder-surface-400 focus:border-brand-600 focus:outline-none transition-colors mb-2 card-shadow"
-            />
+            {(!hasProviderName || isEditMode || nameError) && (
+              <>
+                <label className="text-sm text-[#1e3a5f]/80 mb-2 font-medium">{t('onboarding.name')}</label>
+                <input
+                  value={name}
+                  onChange={(e) => { setName(e.target.value); setNameError(null); }}
+                  placeholder={t('onboarding.namePlaceholder')}
+                  className="w-full px-4 py-3.5 rounded-2xl bg-white border border-surface-300 text-surface-900 placeholder-surface-400 focus:border-brand-600 focus:outline-none transition-colors mb-2 card-shadow"
+                />
+              </>
+            )}
             {nameError && (
               <div className="mb-3 px-4 py-3 rounded-2xl bg-accent-coral/20 border border-accent-coral/40 flex items-start gap-2">
                 <AlertCircle className="text-white shrink-0 mt-0.5" size={18} />
@@ -232,10 +256,13 @@ export function Onboarding({ onComplete, existingProfile }: OnboardingProps) {
               className="w-full px-4 py-3.5 rounded-2xl bg-white border border-surface-300 text-surface-900 placeholder-surface-400 focus:border-brand-600 focus:outline-none transition-colors mb-5 card-shadow"
             />
 
-            <label className="text-sm text-[#1e3a5f]/80 mb-2 font-medium">{t('onboarding.gender')}</label>
+            <label className="text-sm text-[#1e3a5f]/80 mb-2 font-medium">
+              {t('onboarding.gender')} <span className="text-[#1e3a5f]/50 font-normal">({(i18n.resolvedLanguage || i18n.language || 'fr').startsWith('fr') ? 'optionnel' : 'optional'})</span>
+            </label>
             <div className="flex gap-3 mb-6">
               <button
-                onClick={() => setGender('male')}
+                type="button"
+                onClick={() => setGender(gender === 'male' ? null : 'male')}
                 className={`flex-1 py-3.5 rounded-2xl border-2 font-bold transition-all active:scale-98 card-shadow flex items-center justify-center gap-2 ${
                   gender === 'male'
                     ? 'border-brand-600 bg-brand-50 text-brand-600'
@@ -246,7 +273,7 @@ export function Onboarding({ onComplete, existingProfile }: OnboardingProps) {
                 {t('onboarding.male')}
               </button>
               <button
-                onClick={() => setGender('female')}
+                type="button" onClick={() => setGender(gender === 'female' ? null : 'female')}
                 className={`flex-1 py-3.5 rounded-2xl border-2 font-bold transition-all active:scale-98 card-shadow flex items-center justify-center gap-2 ${
                   gender === 'female'
                     ? 'border-accent-coral bg-accent-coral/10 text-accent-coral'
