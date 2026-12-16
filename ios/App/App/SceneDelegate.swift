@@ -72,20 +72,17 @@ private final class PipsOAuthHandler: NSObject, WKScriptMessageHandler, ASWebAut
             }
 
             let controller = webView.configuration.userContentController
-            controller.removeScriptMessageHandler(forName: "pipsOAuth")
-            controller.add(self, name: "pipsOAuth")
-
             if !self.injectedControllers.contains(controller) {
                 self.injectedControllers.add(controller)
+                controller.add(self, name: "pipsOAuth")
                 let markerScript = WKUserScript(
                     source: "window.__PIPS_NATIVE_OAUTH_READY__ = true;",
                     injectionTime: .atDocumentStart,
                     forMainFrameOnly: false
                 )
                 controller.addUserScript(markerScript)
+                webView.evaluateJavaScript("window.__PIPS_NATIVE_OAUTH_READY__ = true;", completionHandler: nil)
             }
-
-            webView.evaluateJavaScript("window.__PIPS_NATIVE_OAUTH_READY__ = true;", completionHandler: nil)
         }
 
         if Thread.isMainThread {
